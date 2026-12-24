@@ -57,6 +57,6 @@ function tk_same_origin(): bool {
     if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')return false;
     if(empty($_SERVER['HTTP_ORIGIN'])) return true;
     $origin=parse_url($_SERVER['HTTP_ORIGIN']);$host=strtolower($_SERVER['HTTP_HOST']??'');
-    return is_array($origin)&&in_array($origin['scheme']??'',['http','https'],true)&&strtolower(($origin['host']??'').(isset($origin['port'])?':'.$origin['port']:''))===$host;
+    return is_array($origin)&&in_array($origin['scheme']??'',['http','https'],true)&&((empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off')||($origin['scheme']??'')==='https')&&strtolower(($origin['host']??'').(isset($origin['port'])?':'.$origin['port']:''))===$host;
 }
 function tk_log(Throwable $e): void {error_log('TK GROUP: '.get_class($e).' (operation failed)');}

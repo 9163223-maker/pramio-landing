@@ -56,3 +56,12 @@ test "$(status "${multipart[@]}" -F "attachment=@$tmp/good.pdf;type=application/
 curl -fsS -b "$tmp/cookies" "$base/admin.php?download=3" > "$tmp/download.pdf"
 cmp "$tmp/good.pdf" "$tmp/download.pdf"
 echo 'PHP validation, RFQ/SUP, dedupe, origin, access, PDF and CSV checks PASS'
+test "$(status "$base/ops/preflight.php")" = 404
+test "$(status "$base/ops/backup.php")" = 404
+export TK_MANAGER_EMAIL='manager@example.test' TK_FROM_EMAIL='sender@example.test'
+php "$tmp/web/TK-Group/ops/preflight.php" > "$tmp/preflight.json"
+php -r '$p=json_decode(file_get_contents($argv[1]),true);if(!$p["ok"])exit(1);' "$tmp/preflight.json"
+backup=$(php "$tmp/web/TK-Group/ops/backup.php")
+backup_dir="$TK_PRIVATE_DIR/backups/$backup"
+php -r '$d=$argv[1];$p=json_decode(file_get_contents($d."/manifest.json"),true);foreach($p["sha256"] as $f=>$h){if(hash_file("sha256",$d."/".$f)!==$h)exit(1);}$db=new SQLite3($d."/tkgroup.sqlite",SQLITE3_OPEN_READONLY);if($db->querySingle("SELECT count(*) FROM requests")!=3||$db->querySingle("PRAGMA integrity_check")!=="ok"||count(glob($d."/uploads/*.pdf"))!==1)exit(1);' "$backup_dir"
+echo 'Preflight and consistent SQLite/PDF backup PASS'

@@ -5,6 +5,9 @@ from collections import Counter
 import json
 from content import *
 from build import ROOT,ALL,BASE,ORIGIN,LOW_VALUE,PRODUCT_PHOTOS,SPEC_INDEX
+assert set(PRODUCT_PHOTOS)==set(PRODS), 'missing category illustration'
+credits=json.loads((ROOT/'assets/img/credits.json').read_text())
+assert all(v in credits and credits[v].get('license') and (ROOT/'assets/img'/f'{v}.webp').is_file() for v in PRODUCT_PHOTOS.values()), 'missing licensed visual'
 errors=[];links=0;pages=0;forms=0;products=0;maps=0;images=0;descs=[];titles=[];indexable=set()
 for lang in LANGS:
  for r in ALL:
@@ -53,6 +56,7 @@ for lang in LANGS:
    actual=doc.xpath('//img[@class="productimage"]/@src')
    check(actual==([BASE+'assets/img/'+PRODUCT_PHOTOS[k]+'.webp'] if k in PRODUCT_PHOTOS else []),'wrong product photo')
    check(len(doc.xpath('//*[@class="terms-grid"]/div'))==2,'Incoterms grouping')
+   check(bool(doc.xpath('//*[@class="photo-note"]')),'photo disclaimer')
   for box in doc.xpath('//*[@class="mapbox"]'):
    maps+=1
    check(len(box.xpath('.//*[@class="land"]/@d'))==1 and len(box.xpath('.//*[@class="land"]/@d')[0])>10000,'geographic base layer')

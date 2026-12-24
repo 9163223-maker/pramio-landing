@@ -9,6 +9,17 @@ SPEC_INDEX={
 # Each photo is a representative illustration, not a photo of a verified lot.
 # Use no product image where a dedicated photo is unavailable. Never infer grade visually.
 PRODUCT_PHOTOS={'barley':'barley','corn':'corn','chickpeas':'chickpeas','peas':'peas','red-lentils':'red-lentils','green-lentils':'green-lentils','whole-coriander':'coriander','flax':'flax','bottled-sunflower-oil':'oil'}
+PRODUCT_PHOTOS.update({'wheat-3':'wheat-kernel','wheat-4':'wheat-kernel','feed-wheat':'wheat-kernel','split-coriander':'split-coriander','oil-coriander':'coriander','other-oilseeds':'rapeseed','refined-sunflower-oil':'sunflower-oil-type','unrefined-sunflower-oil':'sunflower-oil-type'})
+PHOTO_CATEGORY={
+'en':'Category illustration only; it does not establish grade, composition or availability. Actual lot photo on request.',
+'ru':'Иллюстрация категории товара, не подтверждает класс, состав или наличие. Фото конкретной партии — по запросу.',
+'fa':'تصویر نمونهٔ گروه کالا؛ نشان‌دهندهٔ درجه، ترکیب یا موجودی نیست. عکس محموله بنا به درخواست.',
+'hi':'केवल उत्पाद श्रेणी का उदाहरण; ग्रेड, संरचना या उपलब्धता का प्रमाण नहीं। खेप की फोटो अनुरोध पर।',
+'id':'Ilustrasi kategori saja; bukan bukti kelas, komposisi, atau ketersediaan. Foto lot berdasarkan permintaan.',
+'vi':'Ảnh minh họa nhóm hàng, không xác nhận cấp hạng, thành phần hay tồn kho. Ảnh lô hàng theo yêu cầu.',
+'ar':'صورة توضيحية لفئة المنتج فقط، لا تثبت الدرجة أو التركيب أو التوفر. صورة الدفعة عند الطلب.'}
+GENERIC_PHOTOS={'wheat-3','wheat-4','feed-wheat','oil-coriander','other-oilseeds','refined-sunflower-oil','unrefined-sunflower-oil'}
+
 # Trade routes are potential endpoints; no line represents an actual itinerary.
 MARKET_ENDPOINT={'india':('Mundra',0),'iran':('Astara',6),'indonesia':('Jakarta',2),'vietnam':('Vietnamese ports',5),'uae':('Jebel Ali',1),'sri-lanka':('Colombo',3),'bangladesh':('Chattogram',4),'uzbekistan':('Saryagash / Galaba',7),'kazakhstan':('Saryagash',7)}
 # Native-language descriptions of what to verify before quoting, not claims of current market access.

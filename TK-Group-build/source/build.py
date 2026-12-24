@@ -38,7 +38,7 @@ def wa(t,cls='button wa'):return f'<a class="{cls}" href="{WA}" target="_blank" 
 def brand(l):return f'<a class="brand" href="{link(l)}"><span class="mark" aria-hidden="true">TK</span><span class="brand-name">{"ТК ГРУПП" if l=="ru" else "TK GROUP"}</span></a>'
 def sec(t,inner,cls='',title=None,lead=None):return f'<section class="section {cls}"><div class="wrap">'+(f'<div class="section-head"><div><h2>{h(title)}</h2></div>'+(f'<p class="muted">{h(lead)}</p>' if lead else '')+'</div>' if title else '')+inner+'</div></section>'
 def card(l,title,path,photo='',description='',tag='',product=False):
- media=img(photo,title)
+ media=img(photo,title+' — '+description if product and description else title)
  return f'<a class="card" href="{link(l,path)}"'+(' data-product-card' if product else '')+'>'+(f'<div class="media">{media}</div>' if media else '')+f'<div class="body">{f"<span class=card-index>{h(tag)}</span>" if tag else ""}<h3>{h(title)}</h3>{f"<p>{h(description)}</p>" if description else ""}<span class="cardlink">{h(locale(l)["learn"])} <span aria-hidden="true">↗</span></span></div></a>'
 def cards(c,cls=''):return '<div class="grid '+cls+'">'+''.join(c)+'</div>'
 def pills(x):return '<div class="pills">'+''.join(f'<span class="pill">{h(i)}</span>' for i in x)+'</div>'
@@ -55,7 +55,7 @@ def footer(l,t):
  for title,g in zip([p['about'],p['products'],p['logistics']],groups):x+=f'<div><h3>{h(title)}</h3><ul>'+''.join(f'<li><a href="{link(l,k)}">{h(p[k])}</a></li>' for k in g)+'</ul></div>'
  return x+f'</div><div class="footbottom"><span>© 2026 TK GROUP</span><a href="{link(l,"privacy")}">{h(p["privacy"])}</a><a href="{link(l,"credits")}">{h(p["credits"])}</a></div></div></footer><a class="floatwa" href="{WA}" target="_blank" rel="noopener noreferrer" aria-label="{h(t["whatsapp"])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-12 7l-5 1 1.5-5a8 8 0 1 1 15.5-3z"/><path d="M8 8c-1 3 3 7 6 7l2-1"/></svg><span>{h(t["whatsapp"])}</span></a>'
 def gridcat(l,t):return cards([card(l,t['pages'][k],k,['wheat','chickpeas','coriander','flax','oil'][i]) for i,k in enumerate(CATS)],'five')
-def gridprod(l,t,prods):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True) for k in prods])
+def gridprod(l,t,prods):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),description=PHOTO_CATEGORY[l] if k in GENERIC_PHOTOS else '',tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True) for k in prods])
 def gridmethods(l,t):return cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[i] if k!='ship' else 'ship',DESC[l][i+1]) for i,k in enumerate(METHODS)],'methods four')
 def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=MARKET_CHECKS[l][MARKETS.index(m)]) for m in MARKETS],'four')
 def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['potential']) for i,r in enumerate(REGIONS)],'four')
@@ -140,10 +140,10 @@ def page(l,t,path):
   return p[path],head(l,t,p[path],t['intro'])+sec(t,gridcat(l,t))+sec(t,s,'white',t['all_products'])
  if path in CATS:return p[path],head(l,t,p[path],d[13],'products')+sec(t,gridprod(l,t,CATS[path]))+sec(t,cta(l,t))
  if path.startswith('products/'):
-  k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=product_packs(t,k)
+  k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title+' — '+PHOTO_CATEGORY[l] if k in GENERIC_PHOTOS else title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=product_packs(t,k)
   note=f'<p class="muted small spec-note">{h(TARGET_LABEL[l])}</p>' if k in TARGETS else ''
   content=f'<div><h2>{h(t["spec"])}</h2>{note}'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],"?product="+U.quote(k)+"&source="+U.quote(path))}{wa(t)}</div>'+('' if photo else f'<p class="photo-note">{h(NO_PHOTO[l])}</p>')+'</div>'
-  presentation=('<div class="split"><div>'+photo+f'<p class="photo-note">{h(t["illustrative"])}</p></div>'+content+'</div>') if photo else '<div class="spec-focused">'+content+'</div>'
+  presentation=('<div class="split"><div>'+photo+f'<p class="photo-note">{h(PHOTO_CATEGORY[l])}</p></div>'+content+'</div>') if photo else '<div class="spec-focused">'+content+'</div>'
   return title,head(l,t,title,t['confirm'],'products')+sec(t,presentation)+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',t['learn'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',t['learn'])+'</div></div>',cls='white')+sec(t,terms_view(l)+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t))
  if path=='logistics':return p[path],head(l,t,p[path],t['routing'])+sec(t,gridmethods(l,t))+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
  if path.startswith('logistics/'):
@@ -167,7 +167,7 @@ def page(l,t,path):
  if path=='contacts':return p[path],head(l,t,p[path],t['contact'])+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['phone'])+'</h3><p><a dir="ltr" href="'+TEL+'">'+PHONE+'</a></p><a class="button" href="'+TEL+'">'+h(t['manager'])+'</a></div><div class="box"><h3>'+h(t['whatsapp'])+'</h3><p dir="ltr">'+PHONE+'</p>'+wa(t)+'</div></div>')+formsec(l,t)
  if path=='privacy':return p[path],head(l,t,p[path],t['privacy'])+sec(t,'<div class="box"><p>'+h(t['privacy_text'])+'</p><p><a href="'+TEL+'" dir="ltr">'+PHONE+'</a></p></div>')
  if path=='credits':
-  lst='<ul class="credits">'+''.join(f'<li>{h(k)} — {h(v.get("author",""))} · {h(v.get("license",""))} '+(f'<a href="{h(v["source"])}" target="_blank" rel="noopener noreferrer">{h(t["source"])}</a>' if v.get('source','').startswith('https://') else h(v.get('source','')))+ (f' · <a href="{h(v["license_url"])}">{h(v["license"])}</a>' if v.get('license_url') else '')+'</li>' for k,v in CREDITS.items())+'</ul>'
+  lst='<ul class="credits">'+''.join(f'<li>{h(k)} — {h(v.get("author",""))} · {h(v.get("license",""))} '+(f'<a href="{h(v["source"])}" target="_blank" rel="noopener noreferrer">{h(t["source"])}</a>' if v.get('source','').startswith('https://') else h(v.get('source','')))+ (f' · <a href="{h(v["license_url"])}">{h(v["license"])}</a>' if v.get('license_url') else '')+(f' · {h(v["modified"])}' if v.get('modified') else '')+'</li>' for k,v in CREDITS.items())+'</ul>'
   return p[path],head(l,t,p[path],t['illustrative'])+sec(t,lst)
  return p['about'],head(l,t,p['about'],t['intro'])+sec(t,'<div class="split"><div class="image">'+img('hero',t['tagline'])+'</div><div><h2>'+h(t['tagline'])+'</h2><p>'+h(d[0])+'</p><p>'+h(t['note'])+'</p><p>'+h(t['no_claims'])+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
 def render(l,path):
@@ -178,7 +178,7 @@ def render(l,path):
  schema={'@context':'https://schema.org','@type':'Organization','name':'TK GROUP','url':ORIGIN+BASE,'telephone':'+79219163223'}
  robots='<meta name="robots" content="noindex,follow">' if path in LOW_VALUE else ''
  # schema JSON is data not executable; all input authored
- return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg"><link rel="stylesheet" href="{BASE}assets/style.css?v=R002"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v=R002" defer></script></head><body><a class="skip" href="#main">{h(t["pages"]["home"])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t)}</body></html>'
+ return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg"><link rel="stylesheet" href="{BASE}assets/style.css?v=R003"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v=R003" defer></script></head><body><a class="skip" href="#main">{h(t["pages"]["home"])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t)}</body></html>'
 def build():
  urls=[]
  for l in LANGS:

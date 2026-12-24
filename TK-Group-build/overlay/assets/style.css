@@ -49,3 +49,6 @@ input[type=file]{overflow:hidden}
  .nav{position:absolute;inset-inline:0;top:100%;display:none;background:white;border-bottom:1px solid var(--line);padding:16px;box-shadow:var(--shadow);max-height:70vh;overflow-y:auto;align-items:stretch;flex-direction:column}
  .nav.open{display:flex}.nav a{padding:12px;border-bottom:1px solid var(--line)}
 }
+
+/* Category illustrations should not imply a certified visual grade. Keep vessels fully visible. */
+img[src$="/sunflower-oil-type.webp"],img[src$="/oil.webp"]{object-fit:contain;background:#f8f7f3}
