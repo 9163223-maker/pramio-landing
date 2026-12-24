@@ -55,6 +55,7 @@ for lang in LANGS:
    check(len(doc.xpath('//*[@class="terms-grid"]/div'))==2,'Incoterms grouping')
   for box in doc.xpath('//*[@class="mapbox"]'):
    maps+=1
+   check(len(box.xpath('.//*[@class="land"]/@d'))==1 and len(box.xpath('.//*[@class="land"]/@d')[0])>10000,'geographic base layer')
    keys=box.xpath('.//button/@data-route');targets=box.xpath('.//*[@data-target]/@data-target')
    check(len(keys)==len(set(keys)) and set(keys)==set(targets),'map targets')
    check(all(len(x.split())==2 for x in box.xpath('.//polyline/@points')),'false route geometry')

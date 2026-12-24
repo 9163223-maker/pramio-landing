@@ -1,5 +1,6 @@
 from content import *
 from quality import *
+from land import LAND_PATH
 from pathlib import Path
 from html import escape as E
 import json,datetime,urllib.parse as U
@@ -61,8 +62,8 @@ def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['p
 def mapview(l,t):
  labels=DESTS[l].split('|'); color={'sea':'#73b7d8','rail':'#d9ac69','road':'#b1dbab','multi':'#eee4cd'}
  def xy(lon,lat):return ((lon-15)*6.0+15,(64-lat)*4.2+15)
- # Longitude/latitude grid, not fabricated land borders. Dashed endpoint links are not actual itineraries.
- svg='<svg viewBox="0 0 650 340" role="group" aria-label="'+h(t['potential'])+'"><rect width="650" height="340" rx="10" fill="#10352b"/>'
+ # Natural Earth public-domain land geometry, with longitude/latitude grid. No political boundaries or itinerary claims.
+ svg='<svg viewBox="0 0 650 340" role="group" aria-label="'+h(t['potential'])+'"><rect width="650" height="340" rx="10" fill="#10352b"/><path class="land" fill="#35624d" fill-rule="evenodd" d="'+LAND_PATH+'"/>'
  for lon in range(20,121,20):
   x,_=xy(lon,0);svg+=f'<line x1="{x}" x2="{x}" y1="10" y2="330" stroke="#527467" stroke-dasharray="2 6"/><text x="{x}" y="14" fill="#c4d3ca" font-size="10">{lon}°E</text>'
  for lat in range(0,61,20):
@@ -76,8 +77,8 @@ def mapview(l,t):
   x,y=xy(lon,lat);svg+=f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff" stroke="#173e32" stroke-width="2"><title>{h(t['regions'][key])}</title></circle>'
  svg+='</svg>'
  legend='<div class="maplegend">'+''.join(f'<span class="legend"><i class="line" style="--c:{color[m]}"></i>{h(t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[m]])}</span>' for m in color)+'</div>'
- buttons='<div class="maplinks">'+''.join(f'<button type="button" data-route="{rid}" aria-pressed="false" data-detail="{h(labels[i]+" · "+t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[mode]]+" · "+t["routing"])}">{h(labels[i])}</button>' for i,(rid,mode,coords) in enumerate(ROUTES))+'</div>'
- return '<div class="mapbox"><p class="map-note">'+h(MAP_NOTE[l])+'</p>'+legend+svg+buttons+'<div class="mapdetail" aria-live="polite">'+h(MAP_NOTE[l])+' '+h(t['routing'])+'</div></div>'
+ buttons='<div class="maplinks">'+''.join(f'<button type="button" data-route="{rid}" aria-pressed="false" data-detail="{h((t['regions']['saint-petersburg'] if coords[0][1]>50 else labels[10] if mode=='sea' else t['regions']['rostov'])+" → "+labels[i]+" · "+t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[mode]]+" · "+t["routing"])}">{h(labels[i])}</button>' for i,(rid,mode,coords) in enumerate(ROUTES))+'</div>'
+ return '<div class="mapbox"><p class="map-note">'+h(MAP_NOTE[l])+'</p>'+legend+svg+'<p class="map-credit">Natural Earth · 1:110m</p>'+buttons+'<div class="mapdetail" aria-live="polite">'+h(MAP_NOTE[l])+' '+h(t['routing'])+'</div></div>'
 def steps(l,t):
  photos=['hero','lab','cleaning','preparation','fibc','container','', 'ship','']
  return '<div class="processgrid">'+''.join(f'<details class="step">{img(photos[i],n) if photos[i] else ""}<summary><span class="num">{i+1}</span>{h(n)}</summary><p>{h((DESC[l][0],t["spec"],DESC[l][11],DESC[l][11],t["pack"],t["transport"],DESC[l][9],t["routing"],t["buyer_intro"])[i])}</p></details>' for i,n in enumerate(t['process_list']))+'</div>'
@@ -96,7 +97,7 @@ def fields(l,t,supplier=False):
  else:out += [f('packaging',t['pack'],opts=pack),f('transport',t['transport'],opts=list(t['methods'].items())),f('incoterms',t['incoterms'],opts=[(k,k) for k in ['EXW','FCA','FOB','CFR','CIF','CPT','CIP','DAP']]),f('destination',t['port'],req=True),f('delivery_date',t['date'],'date')]
  out +=[f('message',t['message'],'textarea',full=True),f('attachment',t['attachment'],'file',full=True)]
  return f'<form class="form-grid" data-rfq data-success="{h(t["success"])}" data-error="{h(t["error"])}" action="{BASE}api.php" method="post" enctype="multipart/form-data"><input type="hidden" name="kind" value="{"supplier" if supplier else "buyer"}"><input type="hidden" name="language" value="{l}"><input type="hidden" name="source" value=""><div class="honey" aria-hidden="true"><label>{h(t["select"])}<input name="website" tabindex="-1" autocomplete="off"></label></div>'+''.join(out)+f'<div class="full"><label class="consent"><input type="checkbox" name="consent" value="1" required><span>{h(t["consent"])} <a href="{link(l,"privacy")}" style="text-decoration:underline">{h(t["privacy"])}</a></span></label></div><div class="full"><button class="button" type="submit">{h(t["submit"])} ↗</button><p class="status-msg" role="status" tabindex="-1" aria-live="polite"></p><p class="small muted">{h(t["note"])}</p></div></form>'
-def formsec(l,t,supplier=False):return sec(t,'<div class="box formbox">'+fields(l,t,supplier)+'</div>',title=t['suppliers'] if supplier else t['request'],lead=t['supplier_intro'] if supplier else t['buyer_intro'])
+def formsec(l,t,supplier=False,standalone=False):return sec(t,'<div class="box formbox">'+fields(l,t,supplier)+'</div>',title=None if standalone else t['suppliers'] if supplier else t['request'],lead=None if standalone else t['supplier_intro'] if supplier else t['buyer_intro'])
 def product_methods(k):
  if k=='bottled-sunflower-oil':return ['container','wagon','truck']
  if 'sunflower-oil' in k:return ['container','wagon','truck','ship']
@@ -125,7 +126,7 @@ def seo_desc(l,t,path,title):
  specific={'about':d[0],'products':t['catalog']+' · '+', '.join(t['pages'][k] for k in CATS),'logistics':d[8],'packaging':d[3]+' '+d[4],'presence':d[10],'markets':d[12],'quality':d[9],'buyers':t['buyer_intro'],'suppliers':t['supplier_intro'],'rfq':t['request']+' · '+t['volume']+' · '+t['port'],'contacts':t['contact']+' · '+PHONE,'privacy':t['privacy_text'],'credits':t['illustrative']}
  return title+' · '+specific[path]
 def spec_value(l,t,k,i):
- return TARGETS[k][i]+' · '+TARGET_LABEL[l] if i in TARGETS.get(k,{}) else t['confirm']
+ return TARGETS[k][i] if i in TARGETS.get(k,{}) else t['confirm']
 def specs(l,t,k):
  ix=SPEC_INDEX[k]
  return '<div class="specs">'+''.join(f'<div class="specrow"><span>{h(t["specs"][i])}</span><span>{h(spec_value(l,t,k,i))}</span></div>' for i in ix)+'</div>'
@@ -140,7 +141,10 @@ def page(l,t,path):
  if path in CATS:return p[path],head(l,t,p[path],d[13],'products')+sec(t,gridprod(l,t,CATS[path]))+sec(t,cta(l,t))
  if path.startswith('products/'):
   k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=product_packs(t,k)
-  return title,head(l,t,title,product_desc(l,t,k),'products')+sec(t,'<div class="split"><div>'+(photo or f'<div class="box photo-placeholder"><p>{h(NO_PHOTO[l])}</p></div>')+(f'<p class="photo-note">{h(t["illustrative"])}</p>' if photo else '')+f'</div><div><h2>{h(t["spec"])}</h2>'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],"?product="+U.quote(k)+"&source="+U.quote(path))}{wa(t)}</div></div></div>')+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',t['learn'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',t['learn'])+'</div></div>',cls='white')+sec(t,terms_view(l)+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t))
+  note=f'<p class="muted small spec-note">{h(TARGET_LABEL[l])}</p>' if k in TARGETS else ''
+  content=f'<div><h2>{h(t["spec"])}</h2>{note}'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],"?product="+U.quote(k)+"&source="+U.quote(path))}{wa(t)}</div>'+('' if photo else f'<p class="photo-note">{h(NO_PHOTO[l])}</p>')+'</div>'
+  presentation=('<div class="split"><div>'+photo+f'<p class="photo-note">{h(t["illustrative"])}</p></div>'+content+'</div>') if photo else '<div class="spec-focused">'+content+'</div>'
+  return title,head(l,t,title,t['confirm'],'products')+sec(t,presentation)+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',t['learn'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',t['learn'])+'</div></div>',cls='white')+sec(t,terms_view(l)+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t))
  if path=='logistics':return p[path],head(l,t,p[path],t['routing'])+sec(t,gridmethods(l,t))+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
  if path.startswith('logistics/'):
   k=path.split('/')[1];i=METHODS.index(k);title=t['methods'][k]; photo=img(M_PHOTOS[i] if k!='ship' else 'ship',title)
@@ -158,8 +162,8 @@ def page(l,t,path):
   return title,head(l,t,title,market_desc(l,t,k),'markets')+sec(t,'<div class="split"><div class="image">'+img('hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship',t['methods']['hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship'])+'</div><div><h2>'+h(t['potential'])+'</h2><p>'+h(route_name or t['port'])+'</p><p>'+h(MARKET_CHECKS[l][MARKETS.index(k)])+'</p><p>'+h(t['routing'])+'</p>'+button(l,'rfq',t['quote'],'?market='+U.quote(title)+'&source='+U.quote(path))+'</div></div>')+sec(t,gridcat(l,t),cls='white',title=t['catalog'])+formsec(l,t)
  if path=='quality':return p[path],head(l,t,p[path],d[13])+sec(t,'<div class="split"><div class="image">'+img('lab',t['quality'])+'</div><div>'+listitems(t['checks'])+'</div></div>')+sec(t,listitems(t['documents'])+f'<p>{h(d[9])}</p>',cls='white',title=t['docs'])+sec(t,terms_view(l)+f'<p>{h(t["routing"])}</p>',title=t['incoterms'])+sec(t,cta(l,t))
  if path=='buyers':return p[path],head(l,t,p[path],t['buyer_intro'])+sec(t,gridcat(l,t))+formsec(l,t)+sec(t,cta(l,t))
- if path=='suppliers':return p[path],head(l,t,p[path],t['supplier_intro'])+formsec(l,t,True)
- if path=='rfq':return p[path],head(l,t,p[path],t['buyer_intro'])+formsec(l,t)+sec(t,cta(l,t))
+ if path=='suppliers':return p[path],head(l,t,p[path],t['supplier_intro'])+formsec(l,t,True,True)
+ if path=='rfq':return p[path],head(l,t,p[path],t['buyer_intro'])+formsec(l,t,standalone=True)+sec(t,cta(l,t))
  if path=='contacts':return p[path],head(l,t,p[path],t['contact'])+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['phone'])+'</h3><p><a dir="ltr" href="'+TEL+'">'+PHONE+'</a></p><a class="button" href="'+TEL+'">'+h(t['manager'])+'</a></div><div class="box"><h3>'+h(t['whatsapp'])+'</h3><p dir="ltr">'+PHONE+'</p>'+wa(t)+'</div></div>')+formsec(l,t)
  if path=='privacy':return p[path],head(l,t,p[path],t['privacy'])+sec(t,'<div class="box"><p>'+h(t['privacy_text'])+'</p><p><a href="'+TEL+'" dir="ltr">'+PHONE+'</a></p></div>')
  if path=='credits':
