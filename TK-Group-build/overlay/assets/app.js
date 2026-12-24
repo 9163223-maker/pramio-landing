@@ -32,6 +32,10 @@ const language=q('.lang');
 if(toggle&&nav&&language){
  const shut=()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false')};
  toggle.addEventListener('click',()=>{const opened=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(opened));if(opened)language.open=false});
+ // Native details toggle is dispatched asynchronously. Close the drawer before
+ // the default summary activation opens the locale selector; toggle remains
+ // the invariant for programmatic/native non-click opening.
+ q('summary',language)?.addEventListener('click',()=>{if(!language.open)shut()});
  language.addEventListener('toggle',()=>{if(language.open)shut()});
  nav.addEventListener('click',e=>{if(e.target.closest('a'))shut()});
  document.addEventListener('click',e=>{if(!e.target.closest('.header')){language.open=false;shut()}});

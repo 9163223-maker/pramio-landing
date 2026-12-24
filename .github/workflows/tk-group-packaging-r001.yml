@@ -77,6 +77,7 @@ jobs:
             TK_QA_DIR=qa-forms node source/test_forms_browser.cjs > form-test.json
             TK_QA_FORMS_PORT=8781 TK_QA_DIR=qa-inline node source/test_inline_forms_browser.cjs > inline-form-test.json
             TK_QA_BASE=http://127.0.0.1:8765/TK-Group/ TK_QA_DIR=qa-root node source/test_root_browser.cjs > root-test.json
+            TK_QA_BASE=http://127.0.0.1:8765/TK-Group/ TK_QA_DIR=qa-nav-invariant node source/test_nav_invariant.cjs > nav-invariant-test.json
           fi
           node source/test_browser.cjs | tee browser-test.json
       - uses: actions/upload-artifact@v4
@@ -94,6 +95,7 @@ jobs:
             TK-Group-build/form-test.json
             TK-Group-build/inline-form-test.json
             TK-Group-build/root-test.json
+            TK-Group-build/nav-invariant-test.json
 
   complete-matrix-gate:
     needs: [validate-package, browser-qa]

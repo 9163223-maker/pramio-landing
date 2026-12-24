@@ -221,7 +221,7 @@ async function controls(page,label,url){
   await ctrl(label,'menu-visible-actions',async()=>{let a=await page.locator('.nav a').first().boundingBox(),b=await page.locator('.nav a').last().boundingBox();return !!(a&&b&&a.height>=24&&b.height>=24&&a.x>=0&&b.x>=0)});
   if([320,390].includes(width))await page.screenshot({path:path.join(qaDir,[engine,lang,width,'mobile-menu-open'].join('-')+'.png')});
   await ctrl(label,'menu-escape',async()=>{await page.keyboard.press('Escape');return !await page.locator('.nav').isVisible()&&await toggle.getAttribute('aria-expanded')==='false'&&await toggle.evaluate(e=>e===document.activeElement)});
-  await ctrl(label,'menu-language-mutual-exclusive',async()=>{await toggle.click();await page.locator('.lang summary').click();return !await page.locator('.nav').isVisible()&&await page.locator('.lang').evaluate(e=>e.open)});
+  await ctrl(label,'menu-language-mutual-exclusive',async()=>{await toggle.click();await page.locator('.lang summary').click();return !await page.locator('.nav').isVisible()&&await toggle.getAttribute('aria-expanded')==='false'&&await page.locator('.lang').evaluate(e=>e.open)});
   await ctrl(label,'language-escape',async()=>{await page.keyboard.press('Escape');return !await page.locator('.lang').evaluate(e=>e.open)});
  }
  if(['','logistics','presence','markets'].includes(route)&&[390,1440].includes(width)){

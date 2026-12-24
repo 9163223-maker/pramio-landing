@@ -1,0 +1,104 @@
+{
+  "old-chrome-base": {
+    "engine": "chromium",
+    "version": "134.0.6998.35",
+    "variant": "base",
+    "attempted": 112,
+    "pass": 0,
+    "fail": 112,
+    "immediateOverlap": 0,
+    "observedOverlap": 112,
+    "representativeFail": {
+      "lang": "ru",
+      "width": 320,
+      "repeat": 0,
+      "method": "click",
+      "before": {
+        "nav": true,
+        "lang": false
+      },
+      "immediate": {
+        "nav": false,
+        "lang": true,
+        "aria": "false"
+      },
+      "overlap": [
+        {
+          "type": "mutation",
+          "nav": true,
+          "lang": true,
+          "expanded": "true",
+          "t": 295
+        }
+      ],
+      "pass": false,
+      "trace": [
+        {
+          "type": "mutation",
+          "nav": true,
+          "lang": false,
+          "expanded": "true",
+          "t": 232.60000000149012
+        },
+        {
+          "type": "summary-click",
+          "nav": true,
+          "lang": false,
+          "expanded": "true",
+          "t": 275.19999999925494
+        },
+        {
+          "type": "mutation",
+          "nav": true,
+          "lang": true,
+          "expanded": "true",
+          "t": 295
+        },
+        {
+          "type": "mutation",
+          "nav": false,
+          "lang": true,
+          "expanded": "false",
+          "t": 295.80000000074506
+        },
+        {
+          "type": "native-toggle",
+          "nav": false,
+          "lang": true,
+          "expanded": "false",
+          "t": 295.80000000074506
+        }
+      ]
+    }
+  },
+  "old-chrome-fixed": {
+    "engine": "chromium",
+    "version": "134.0.6998.35",
+    "variant": "fixed",
+    "attempted": 112,
+    "pass": 112,
+    "fail": 0,
+    "immediateOverlap": 0,
+    "observedOverlap": 0
+  },
+  "r005g-chromium": {
+    "engine": "chromium",
+    "version": "134.0.6998.35",
+    "variant": "r005g",
+    "attempted": 112,
+    "pass": 112,
+    "fail": 0,
+    "immediateOverlap": 0,
+    "observedOverlap": 0
+  },
+  "r005g-webkit": {
+    "engine": "webkit",
+    "version": "27.2",
+    "variant": "r005g",
+    "attempted": 112,
+    "pass": 112,
+    "fail": 0,
+    "immediateOverlap": 0,
+    "observedOverlap": 0
+  }
+}
