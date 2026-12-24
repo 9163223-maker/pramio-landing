@@ -1,0 +1,26 @@
+name: TK GROUP packaging QA
+on:
+  push:
+    branches:
+      - 'packaging/tk-group-export-r001-2026-12-24'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and static checks
+        shell: bash
+        run: |
+          cd TK-Group-build
+          unzip -q TK-GROUP-EXPORT-R001-UNZIP-PUBLIC_HTML.zip
+          python3 -m pip install --user lxml
+          python3 source/test_static.py
+          node --check TK-Group/assets/app.js
+          bash source/smoke_php.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TK-GROUP-EXPORT-R001
+          path: TK-Group-build/TK-GROUP-EXPORT-R001-UNZIP-PUBLIC_HTML.zip
