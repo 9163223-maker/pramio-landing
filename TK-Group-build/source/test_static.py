@@ -2,12 +2,17 @@ from pathlib import Path
 from urllib.parse import urlsplit,unquote
 from lxml import html,etree
 from collections import Counter
-import json
+import json,re,os
+from html import unescape
 from content import *
 from build import ROOT,ALL,BASE,ORIGIN,LOW_VALUE,PRODUCT_PHOTOS,SPEC_INDEX
 assert set(PRODUCT_PHOTOS)==set(PRODS), 'missing category illustration'
 credits=json.loads((ROOT/'assets/img/credits.json').read_text())
+assert not (ROOT/'assets/img/oil.webp').exists() and not (ROOT/'assets/img/wheat.webp').exists(), 'retired misleading/low-resolution assets must not ship'
+assert PRODUCT_PHOTOS['bottled-sunflower-oil']=='oil-5l-schematic', '5L must use neutral schematic, not unverified bottle'
 assert all(v in credits and credits[v].get('license') and (ROOT/'assets/img'/f'{v}.webp').is_file() for v in PRODUCT_PHOTOS.values()), 'missing licensed visual'
+baseline=os.environ.get('TK_QA_RELEASE')=='R004'
+GLYPHS=re.compile(r'[\u2190-\u21ff\u23e9-\u23fa\u25a0-\u25ff\u2600-\u26ff\u2700-\u27bf\u2900-\u297f\u2b00-\u2bff\U0001f000-\U0001faff\ufe0f\u20e3]')
 errors=[];links=0;pages=0;forms=0;products=0;maps=0;images=0;descs=[];titles=[];indexable=set()
 for lang in LANGS:
  for r in ALL:
@@ -18,6 +23,23 @@ for lang in LANGS:
    if not condition: errors.append(f'{label}: {msg}')
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
+  if not baseline:
+   previous=0
+   for e in doc.xpath('//main//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]'):
+    level=int(e.tag[1]);check(level<=previous+1,f'heading skipped H{previous} to H{level}: {e.text_content()[:80]}');previous=level
+   check(all(not GLYPHS.search(e.text_content()) for e in doc.xpath('//button|//summary|//a|//label|//option')),'decorative UI glyph')
+   check(len(doc.xpath('//header//a[contains(concat(" ",normalize-space(@class)," ")," brand ")]//img[contains(@src,"brand-light.svg") or contains(@src,"brand-dark.svg")]'))==1,'canonical brand header SVG')
+   check(len(doc.xpath('//footer//a[contains(concat(" ",normalize-space(@class)," ")," brand ")]//img[contains(@src,"brand-light.svg") or contains(@src,"brand-dark.svg")]'))==1,'canonical brand footer SVG')
+   vp=doc.xpath('//meta[@name="viewport"]/@content')
+   check(len(vp)==1 and 'width=device-width' in vp[0] and not re.search(r'user-scalable\s*=\s*(?:0|no)|maximum-scale\s*=\s*1(?:\.0)?(?:,|$)',vp[0],re.I),'viewport scales restricted')
+   for script in doc.xpath('//script[@type="application/ld+json"]'):
+    try:
+     data=json.loads(script.text);check(data.get('@context') in ('https://schema.org','http://schema.org'),'schema context')
+    except Exception as ex:check(False,f'invalid Schema.org JSON: {ex}')
+   check(len(doc.xpath('//script[@type="application/ld+json"]'))>=1,'Schema.org missing')
+   for prop in ('og:title','og:description','og:url','og:type'):
+    check(len(doc.xpath(f'//meta[@property="{prop}"]/@content'))==1,f'{prop} missing')
+
   controls=doc.xpath('//*[@class="cardlink" or contains(concat(" ",normalize-space(@class)," ")," button ") or @class="mobile-toggle"]')
   check(not any(any(c in e.text_content() for c in '↗↖☰◎▾') for e in controls),'decorative Unicode arrow')
   expected=ORIGIN+BASE+lang+'/'+(r+'/' if r else '')
@@ -42,6 +64,14 @@ for lang in LANGS:
      check(resolved.exists(),f'broken {value}')
    if e.tag=='img':
     images+=1;check(bool(e.get('alt')),'image alt')
+    if not baseline:
+     check(e.get('width','').isdigit() and int(e.get('width','0'))>0 and e.get('height','').isdigit() and int(e.get('height','0'))>0,'image lacks dimensions: '+str(e.get('src')))
+     if e.get('src','').endswith('.webp') and int(e.get('width','0'))>575:
+      check(bool(e.get('srcset')),'image has no responsive source set: '+str(e.get('src')))
+     for item in e.get('srcset','').split(','):
+      if not item.strip():continue
+      image_path=item.strip().split()[0];check(image_path.startswith(BASE) and (ROOT/unquote(urlsplit(image_path).path[len(BASE):])).is_file(),'missing responsive image: '+image_path)
+
   for form in doc.xpath('//form[@data-rfq]'):
    forms+=1;names=[e.get('name') for e in form.xpath('.//*[@name]')]
    req={'company','name','country','email','phone','whatsapp','product','volume','requirements','attachment','consent','language','source'}
@@ -62,9 +92,15 @@ for lang in LANGS:
   for box in doc.xpath('//*[@class="mapbox"]'):
    maps+=1
    check(len(box.xpath('.//*[@class="land"]/@d'))==1 and len(box.xpath('.//*[@class="land"]/@d')[0])>10000,'geographic base layer')
-   keys=box.xpath('.//button/@data-route');targets=box.xpath('.//*[@data-target]/@data-target')
+   keys=box.xpath('.//button/@data-route');targets=box.xpath('.//*[@data-target]/@data-target') if baseline else box.xpath('.//*[@data-map-route]/@data-map-route')
    check(len(keys)==len(set(keys)) and set(keys)==set(targets),'map targets')
-   check(all(len(x.split())==2 for x in box.xpath('.//polyline/@points')),'false route geometry')
+   if baseline:
+    check(all(len(x.split())==2 for x in box.xpath('.//polyline/@points')),'false route geometry')
+   else:
+    check(not box.xpath('.//*[local-name()="polyline" or (local-name()="path" and contains(concat(" ",normalize-space(@class)," ")," route "))]'),'invented route geometry')
+    check(all((line.get('x1')==line.get('x2') or line.get('y1')==line.get('y2')) and line.get('stroke-dasharray') for line in box.xpath('.//*[local-name()="line"]')),'non-graticule line')
+    check(all(e.get('aria-label') and e.get('role')=='button' and e.get('tabindex')=='0' for e in box.xpath('.//*[@data-map-route]')),'map marker keyboard accessibility')
+
   ids=doc.xpath('//*[@id]/@id');check(len(set(ids))==len(ids),'duplicate ID')
   check(all(x in ids for x in doc.xpath('//label[@for]/@for')),'label target')
 sitemap=etree.parse(str(ROOT/'sitemap.xml'));locations=sitemap.xpath('//*[local-name()="loc"]/text()')
@@ -72,5 +108,21 @@ if set(locations)!=indexable or len(locations)!=len(indexable):errors.append('si
 if len(set(descs))!=pages:errors.append('duplicate descriptions: '+str([k for k,v in Counter(descs).items() if v>1][:10]))
 # Home and RFQ title may use identical localized wording only if actual title collision; report, do not hide.
 if len(set(titles))!=pages:errors.append('duplicate titles: '+str([k for k,v in Counter(titles).items() if v>1][:10]))
+if not baseline:
+ if (pages,len(ALL),len(LANGS),len(PRODS))!=(420,60,7,17): errors.append('page/catalog coverage count changed')
+ for name in ('brand-light.svg','brand-dark.svg','favicon.svg'):
+  candidates=list((ROOT/'assets').rglob(name))
+  if len(candidates)!=1:errors.append('missing or duplicate identity asset: '+name);continue
+  svg=etree.parse(str(candidates[0]));r=svg.getroot()
+  if not r.get('viewBox') or svg.xpath('//*[local-name()="script" or local-name()="foreignObject"]'):errors.append('unsafe/invalid identity SVG: '+name)
+  if any(v.startswith(('http:','https:','//')) for v in svg.xpath('//@*[local-name()="href"]')):errors.append('external resource in identity SVG: '+name)
+ for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
+  txt=unescape(file.read_text())
+  # JS/code point escapes and CSS pseudo-content escapes (not normal prose).
+  txt=re.sub(r'\\u\{([0-9a-fA-F]{4,6})\}|\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1) or m.group(2),16)),txt)
+  if file.suffix=='.css':
+   txt=re.sub(r'\\([0-9a-fA-F]{4,6})(?:\s|(?=["\']))?',lambda m:chr(int(m.group(1),16)) if int(m.group(1),16)<=0x10FFFF else m[0],txt)
+  found=GLYPHS.findall(txt)
+  if found:errors.append(f'decorative Unicode in {file.relative_to(ROOT.parent)}: '+repr(sorted(set(found))))
 print(json.dumps({'pages':pages,'indexed':len(indexable),'unique_descriptions':len(set(descs)),'unique_titles':len(set(titles)),'internal_link_checks':links,'image_tags':images,'forms':forms,'product_pages':products,'interactive_maps':maps,'errors':errors[:50],'error_count':len(errors)},ensure_ascii=False,indent=2))
 assert not errors

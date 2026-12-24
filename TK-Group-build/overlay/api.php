@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/ops/bootstrap.php';
-header('X-Robots-Tag: noindex, nofollow');
+tk_http_headers();header('X-Robots-Tag: noindex, nofollow');
 if((int)($_SERVER['CONTENT_LENGTH']??0)>7*1024*1024)tk_json(['ok'=>false,'code'=>'too_large'],413);
 if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST'){header('Allow: POST');tk_json(['ok'=>false,'code'=>'method'],405);}
 if(!tk_same_origin())tk_json(['ok'=>false,'code'=>'origin'],403);
@@ -31,15 +31,11 @@ try {
     $ref=($kind==='buyer'?'RFQ':'SUP').'-'.gmdate('Ymd').'-'.strtoupper(bin2hex(random_bytes(5)));
     $name=null;$stored=null;$fileHash='';
     if(isset($_FILES['attachment'])&&is_array($_FILES['attachment'])&&($_FILES['attachment']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
-        $f=$_FILES['attachment'];if(($f['error']??-1)!==UPLOAD_ERR_OK||!is_int($f['size'])||$f['size']>5*1024*1024||$f['size']<5||!is_uploaded_file($f['tmp_name']))throw new InvalidArgumentException('attachment');
-        if(file_get_contents($f['tmp_name'],false,null,0,5)!=='%PDF-')throw new InvalidArgumentException('attachment_type');
-        // A PDF signature and MIME check are both required.
-        if((new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name'])!=='application/pdf')throw new InvalidArgumentException('attachment_type');
-        $fileHash=hash_file('sha256',$f['tmp_name']);
-        $dir=tk_private().'/uploads';if(!is_dir($dir)&&!mkdir($dir,0700,true))throw new RuntimeException('Upload directory unavailable');
+        $f=$_FILES['attachment'];$meta=tk_validate_upload($f,5*1024*1024,['application/pdf']);
+        $fileHash=$meta['sha256'];$dir=tk_private_subdir('uploads');
         $stored=bin2hex(random_bytes(20)).'.pdf';$filepath=$dir.'/'.$stored;
         if(!move_uploaded_file($f['tmp_name'],$filepath))throw new RuntimeException('Upload failed');chmod($filepath,0600);
-        $name=str_replace(["\r","\n","\0"],'',basename((string)$f['name']));$name=substr($name,0,200);
+        $name=$meta['name'];
     }
     $now=gmdate('c');$source=tk_post('source',1500);
     // An exact payload retry within five minutes returns the original reference.
@@ -62,5 +58,5 @@ try {
     }
     $db->commit();$filepath=null;
     tk_json(['ok'=>true,'reference'=>$ref],201);
-} catch(InvalidArgumentException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);tk_json(['ok'=>false,'code'=>'validation'],422);}
+} catch(InvalidArgumentException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);$code=$e->getMessage();if(!in_array($code,['kind','required','email','product_volume','transport','incoterms','incoterms_transport','date','option','packaging','attachment','attachment_type','invalid_field'],true))$code='validation';tk_json(['ok'=>false,'code'=>$code],422);}
 catch(Throwable $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);tk_log($e);tk_json(['ok'=>false,'code'=>'unavailable'],503);}

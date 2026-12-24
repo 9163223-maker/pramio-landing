@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+  <title>Illustrative 5-litre PET oil container, not an actual product photograph</title>
+  <defs>
+    <linearGradient id="oil" x1="0" x2="1" y1="0" y2=".2" gradientUnits="objectBoundingBox"><stop stop-color="#cf9b38"/><stop offset=".2" stop-color="#eac66c"/><stop offset=".5" stop-color="#f3d68b"/><stop offset=".82" stop-color="#e4b04b"/><stop offset="1" stop-color="#ac7930"/></linearGradient>
+    <linearGradient id="pet" x1="0" x2="1" y1="0" y2=".1" gradientUnits="objectBoundingBox"><stop stop-color="#f4f1e6" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#dbd7c9" stop-opacity=".85"/></linearGradient>
+    <clipPath id="container"><path fill-rule="evenodd" d="M329 163 Q326 146 344 138 L424 112 H622 Q657 112 657 150 V198 Q688 211 696 250 V561 Q696 594 661 594 H303 Q270 594 270 560 V252 Q271 212 308 187 Z M492 147 H610 Q621 147 621 159 V172 Q621 186 607 186 H493 Q480 186 480 173 V160 Q480 147 492 147Z"/></clipPath>
+  </defs>
+  <rect width="960" height="720" fill="#f3f2ed"/>
+  <rect x="64" y="64" width="832" height="592" rx="44" fill="#fbfaf6" stroke="#dedbd0" stroke-width="2"/>
+  <ellipse cx="482" cy="609" rx="225" ry="19" fill="#d8d3c6" opacity=".7"/>
+  <path fill="url(#pet)" stroke="#a8a89e" stroke-width="3" fill-rule="evenodd" d="M329 163 Q326 146 344 138 L424 112 H622 Q657 112 657 150 V198 Q688 211 696 250 V561 Q696 594 661 594 H303 Q270 594 270 560 V252 Q271 212 308 187 Z M492 147 H610 Q621 147 621 159 V172 Q621 186 607 186 H493 Q480 186 480 173 V160 Q480 147 492 147Z"/>
+  <g clip-path="url(#container)">
+    <path d="M255 243 Q465 219 710 243 V604 H255Z" fill="url(#oil)"/>
+    <path d="M255 243 Q465 219 710 243" fill="none" stroke="#f8e8b7" stroke-width="8" opacity=".8"/>
+    <path d="M305 261 V542 Q305 563 326 563" fill="none" stroke="#fff7dd" stroke-width="18" opacity=".55"/>
+    <path d="M665 251 V549" fill="none" stroke="#a96e28" stroke-width="12" opacity=".25"/>
+    <g fill="none" stroke="#a77934" stroke-opacity=".25" stroke-width="4">
+      <path d="M279 295 H688"/><path d="M279 321 H688"/><path d="M279 347 H688"/>
+      <path d="M279 504 H688"/><path d="M279 530 H688"/><path d="M279 556 H688"/>
+    </g>
+  </g>
+  <rect x="329" y="113" width="91" height="34" rx="7" fill="#eee7cf" stroke="#c9c1a8" stroke-width="2"/>
+  <rect x="323" y="89" width="103" height="35" rx="6" fill="#647363" stroke="#425348" stroke-width="2"/>
+  <g stroke="#9ca695" stroke-width="2"><path d="M335 94 V118 M345 94 V118 M355 94 V118 M365 94 V118 M375 94 V118 M385 94 V118 M395 94 V118 M405 94 V118 M415 94 V118"/></g>
+  <rect x="385" y="374" width="196" height="99" rx="8" fill="#f9f7ea" stroke="#c7b274" stroke-width="2"/>
+  <text x="483" y="437" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="45" font-weight="600" fill="#294438">5 L</text>
+</svg>

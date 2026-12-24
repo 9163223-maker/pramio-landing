@@ -1,4 +1,4 @@
-name: TK GROUP R004 acceptance
+name: TK GROUP R005 acceptance
 on:
   push:
     branches:
@@ -14,6 +14,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, sqlite3, fileinfo
+          coverage: none
       - name: Build and validate package
         shell: bash
         working-directory: TK-Group-build
@@ -22,17 +27,19 @@ jobs:
           python3 source/package.py
           python3 source/test_static.py | tee static-test.json
           node --check TK-Group/assets/app.js
+          node source/cms-regression.cjs
           bash source/smoke_php.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R004-full
+          name: TK-GROUP-EXPORT-R005-full
+          retention-days: 7
           path: |
-            TK-Group-build/TK-GROUP-EXPORT-R004-FULL-UNZIP-PUBLIC_HTML.zip
+            TK-Group-build/TK-GROUP-EXPORT-R005-FULL-UNZIP-PUBLIC_HTML.zip
             TK-Group-build/static-test.json
   browser-qa:
     needs: validate-package
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -42,12 +49,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R004-full
+          name: TK-GROUP-EXPORT-R005-full
           path: TK-Group-build
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, sqlite3, fileinfo
+          coverage: none
       - name: Install browser
         working-directory: TK-Group-build
         run: |
-          npm install --no-save --no-package-lock playwright
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps ${{ matrix.engine }}
       - name: Browser scenarios (cross-engine full route checks)
         working-directory: TK-Group-build
@@ -55,16 +67,60 @@ jobs:
           TK_QA_LANG: ${{ matrix.language }}
           TK_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          unzip -q TK-GROUP-EXPORT-R004-FULL-UNZIP-PUBLIC_HTML.zip
+          unzip -q TK-GROUP-EXPORT-R005-FULL-UNZIP-PUBLIC_HTML.zip
           export TK_PRIVATE_DIR="$(mktemp -d)"
-          php -S 127.0.0.1:8765 -t . > /tmp/tk-group-http.log 2>&1 &
+          php -S 127.0.0.1:8765 -t . source/qa_router.php > /tmp/tk-group-http.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/TK-Group/en/ >/dev/null && break; sleep .2; done
           set -o pipefail
+          if [ "${TK_QA_LANG}" = en ]; then
+            python3 source/test_entrypoint.py > entrypoint-test.json
+            TK_QA_DIR=qa-forms node source/test_forms_browser.cjs > form-test.json
+            TK_QA_FORMS_PORT=8781 TK_QA_DIR=qa-inline node source/test_inline_forms_browser.cjs > inline-form-test.json
+            TK_QA_BASE=http://127.0.0.1:8765/TK-Group/ TK_QA_DIR=qa-root node source/test_root_browser.cjs > root-test.json
+          fi
           node source/test_browser.cjs | tee browser-test.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TK-GROUP-R004-browser-${{ matrix.engine }}-${{ matrix.language }}
+          name: TK-GROUP-R005-browser-${{ matrix.engine }}-${{ matrix.language }}
+          retention-days: 3
           path: |
-            TK-Group-build/qa/
+            TK-Group-build/qa/matrix.json
+            TK-Group-build/qa/*-FAIL.png
+            TK-Group-build/qa/*-390-home-view.png
+            TK-Group-build/qa/*-1440-home-view.png
             TK-Group-build/browser-test.json
+            TK-Group-build/entrypoint-test.json
+            TK-Group-build/form-test.json
+            TK-Group-build/inline-form-test.json
+            TK-Group-build/root-test.json
+
+  complete-matrix-gate:
+    needs: [validate-package, browser-qa]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: TK-GROUP-EXPORT-R005-full
+          path: TK-Group-build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: TK-GROUP-R005-browser-*
+          path: TK-Group-build/matrix-reports
+      - name: Require exact 7560 primary plus 112 extra cases
+        working-directory: TK-Group-build
+        run: |
+          unzip -q TK-GROUP-EXPORT-R005-FULL-UNZIP-PUBLIC_HTML.zip
+          set -o pipefail
+          python3 source/merge_browser_reports.py matrix-reports | tee matrix-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TK-GROUP-R005-matrix-summary
+          retention-days: 7
+          path: TK-Group-build/matrix-summary.json

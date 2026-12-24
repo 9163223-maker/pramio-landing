@@ -1,0 +1,197 @@
+{
+  "hero": {
+    "width": 1600,
+    "height": 900,
+    "variants": {
+      "480": "hero-480.webp",
+      "800": "hero-800.webp"
+    }
+  },
+  "barley": {
+    "width": 960,
+    "height": 539,
+    "variants": {
+      "480": "barley-480.webp",
+      "800": "barley-800.webp"
+    }
+  },
+  "corn": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "corn-480.webp",
+      "800": "corn-800.webp"
+    }
+  },
+  "chickpeas": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "chickpeas-480.webp",
+      "800": "chickpeas-800.webp"
+    }
+  },
+  "peas": {
+    "width": 960,
+    "height": 636,
+    "variants": {
+      "480": "peas-480.webp",
+      "800": "peas-800.webp"
+    }
+  },
+  "coriander": {
+    "width": 960,
+    "height": 640,
+    "variants": {
+      "480": "coriander-480.webp",
+      "800": "coriander-800.webp"
+    }
+  },
+  "flax": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "flax-480.webp",
+      "800": "flax-800.webp"
+    }
+  },
+  "hopper": {
+    "width": 960,
+    "height": 640,
+    "variants": {
+      "480": "hopper-480.webp",
+      "800": "hopper-800.webp"
+    }
+  },
+  "elevator": {
+    "width": 960,
+    "height": 653,
+    "variants": {
+      "480": "elevator-480.webp",
+      "800": "elevator-800.webp"
+    }
+  },
+  "fibc": {
+    "width": 504,
+    "height": 333,
+    "variants": {}
+  },
+  "truck": {
+    "width": 1200,
+    "height": 900,
+    "variants": {
+      "480": "truck-480.webp",
+      "800": "truck-800.webp"
+    }
+  },
+  "port": {
+    "width": 960,
+    "height": 717,
+    "variants": {
+      "480": "port-480.webp",
+      "800": "port-800.webp"
+    }
+  },
+  "wagon": {
+    "width": 700,
+    "height": 429,
+    "variants": {
+      "480": "wagon-480.webp"
+    }
+  },
+  "cleaning": {
+    "width": 504,
+    "height": 333,
+    "variants": {}
+  },
+  "preparation": {
+    "width": 504,
+    "height": 333,
+    "variants": {}
+  },
+  "ship": {
+    "width": 504,
+    "height": 333,
+    "variants": {}
+  },
+  "container": {
+    "width": 284,
+    "height": 333,
+    "variants": {}
+  },
+  "lab": {
+    "width": 182,
+    "height": 333,
+    "variants": {}
+  },
+  "red-lentils": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "red-lentils-480.webp",
+      "800": "red-lentils-800.webp"
+    }
+  },
+  "green-lentils": {
+    "width": 636,
+    "height": 442,
+    "variants": {
+      "480": "green-lentils-480.webp"
+    }
+  },
+  "bag": {
+    "width": 1200,
+    "height": 798,
+    "variants": {
+      "480": "bag-480.webp",
+      "800": "bag-800.webp"
+    }
+  },
+  "wheat-kernel": {
+    "width": 933,
+    "height": 819,
+    "variants": {
+      "480": "wheat-kernel-480.webp",
+      "800": "wheat-kernel-800.webp"
+    }
+  },
+  "split-coriander": {
+    "width": 960,
+    "height": 603,
+    "variants": {
+      "480": "split-coriander-480.webp",
+      "800": "split-coriander-800.webp"
+    }
+  },
+  "rapeseed": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "rapeseed-480.webp",
+      "800": "rapeseed-800.webp"
+    }
+  },
+  "sunflower-oil-type": {
+    "width": 636,
+    "height": 960,
+    "variants": {
+      "480": "sunflower-oil-type-480.webp"
+    }
+  },
+  "gondola": {
+    "width": 900,
+    "height": 335,
+    "variants": {
+      "480": "gondola-480.webp",
+      "800": "gondola-800.webp"
+    }
+  },
+  "oil-5l-schematic": {
+    "width": 960,
+    "height": 720,
+    "variants": {
+      "480": "oil-5l-schematic-480.webp",
+      "800": "oil-5l-schematic-800.webp"
+    }
+  }
+}

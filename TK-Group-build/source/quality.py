@@ -8,7 +8,7 @@ SPEC_INDEX={
 'refined-sunflower-oil':[12,13,2],'unrefined-sunflower-oil':[12,13,2,5],'bottled-sunflower-oil':[12,13,2]}
 # Each photo is a representative illustration, not a photo of a verified lot.
 # Use no product image where a dedicated photo is unavailable. Never infer grade visually.
-PRODUCT_PHOTOS={'barley':'barley','corn':'corn','chickpeas':'chickpeas','peas':'peas','red-lentils':'red-lentils','green-lentils':'green-lentils','whole-coriander':'coriander','flax':'flax','bottled-sunflower-oil':'oil'}
+PRODUCT_PHOTOS={'barley':'barley','corn':'corn','chickpeas':'chickpeas','peas':'peas','red-lentils':'red-lentils','green-lentils':'green-lentils','whole-coriander':'coriander','flax':'flax','bottled-sunflower-oil':'oil-5l-schematic'}
 PRODUCT_PHOTOS.update({'wheat-3':'wheat-kernel','wheat-4':'wheat-kernel','feed-wheat':'wheat-kernel','split-coriander':'split-coriander','oil-coriander':'coriander','other-oilseeds':'rapeseed','refined-sunflower-oil':'sunflower-oil-type','unrefined-sunflower-oil':'sunflower-oil-type'})
 PHOTO_CATEGORY={
 'en':'Category illustration only; it does not establish grade, composition or availability. Actual lot photo on request.',
@@ -18,7 +18,18 @@ PHOTO_CATEGORY={
 'id':'Ilustrasi kategori saja; bukan bukti kelas, komposisi, atau ketersediaan. Foto lot berdasarkan permintaan.',
 'vi':'Ảnh minh họa nhóm hàng, không xác nhận cấp hạng, thành phần hay tồn kho. Ảnh lô hàng theo yêu cầu.',
 'ar':'صورة توضيحية لفئة المنتج فقط، لا تثبت الدرجة أو التركيب أو التوفر. صورة الدفعة عند الطلب.'}
-GENERIC_PHOTOS={'wheat-3','wheat-4','feed-wheat','oil-coriander','other-oilseeds','refined-sunflower-oil','unrefined-sunflower-oil'}
+GENERIC_PHOTOS={'bottled-sunflower-oil','wheat-3','wheat-4','feed-wheat','oil-coriander','other-oilseeds','refined-sunflower-oil','unrefined-sunflower-oil'}
+PACKAGING_5L_NOTE={
+'en':'Illustrative 5 L packaging schematic, not a photograph. Actual container and label agreed per order.',
+'ru':'Схема упаковки 5 л, не фотография. Фактическая тара и этикетка согласуются при заказе.',
+'fa':'طرح شماتیک بسته‌بندی ۵ لیتری، نه عکس. ظرف و برچسب واقعی طبق سفارش توافق می‌شود.',
+'hi':'5 लीटर पैकेजिंग का उदाहरणात्मक रेखाचित्र, फोटो नहीं। वास्तविक कंटेनर और लेबल आदेश के अनुसार तय होंगे।',
+'id':'Ilustrasi skematis kemasan 5 L, bukan foto. Wadah dan label aktual disepakati sesuai pesanan.',
+'vi':'Sơ đồ minh họa bao bì 5 L, không phải ảnh chụp. Vỏ chứa và nhãn thực tế được thỏa thuận theo đơn hàng.',
+'ar':'رسم توضيحي لعبوة ٥ لترات وليس صورة فوتوغرافية. يتم الاتفاق على العبوة والملصق الفعليين حسب الطلب.'}
+def product_photo_note(lang, key):
+ return PACKAGING_5L_NOTE[lang] if key=='bottled-sunflower-oil' else PHOTO_CATEGORY[lang]
+
 
 # Trade routes are potential endpoints; no line represents an actual itinerary.
 MARKET_ENDPOINT={'india':('Mundra',0),'iran':('Astara',6),'indonesia':('Jakarta',2),'vietnam':('Vietnamese ports',5),'uae':('Jebel Ali',1),'sri-lanka':('Colombo',3),'bangladesh':('Chattogram',4),'uzbekistan':('Saryagash / Galaba',7),'kazakhstan':('Saryagash',7)}
@@ -31,7 +42,7 @@ MARKET_CHECKS={
 'id':['Konfirmasi pelabuhan, pemesanan kontainer, dan spesifikasi mutu pembeli.','Konfirmasi stasiun perbatasan, penerimaan gerbong, dan dokumen impor.','Konfirmasi terminal tujuan, rute kontainer, dan persyaratan inspeksi.','Tentukan pelabuhan dan ketentuan impor produk.','Konfirmasi terminal penerima, kemasan, dan biaya tujuan.','Tentukan pelabuhan tujuan dan syarat impor sebelum penawaran.','Konfirmasi layanan laut dan dokumen tujuan.','Konfirmasi pelabuhan, transshipment, dan persyaratan inspeksi.','Tentukan pelabuhan atau perlintasan darat dan persyaratan kelayakan.','Konfirmasi stasiun perbatasan, tipe gerbong, dan titik serah.','Konfirmasi stasiun penerima dan pengaturan transit.','Tentukan pelabuhan atau stasiun tujuan dan syarat pengiriman.'],
 'vi':['Xác nhận cảng, đặt chỗ container và tiêu chuẩn chất lượng của người mua.','Xác nhận ga biên giới, khả năng tiếp nhận toa xe và chứng từ nhập khẩu.','Xác nhận terminal đích, tuyến container và yêu cầu giám định.','Xác định cảng cụ thể và điều kiện nhập khẩu của sản phẩm.','Xác nhận terminal nhận hàng, bao bì và chi phí tại đích.','Nêu cảng đích và yêu cầu nhập khẩu trước khi báo giá.','Xác nhận dịch vụ vận tải biển và chứng từ tại đích.','Xác nhận cảng, chuyển tải và yêu cầu giám định.','Nêu cảng hoặc cửa khẩu đường bộ và điều kiện nhập khẩu.','Xác nhận ga biên giới, loại toa xe và điểm giao hàng.','Xác nhận ga nhận hàng và phương án quá cảnh.','Nêu cảng hoặc ga đích và yêu cầu giao hàng.'],
 'ar':['أكد الميناء المحدد وحجز الحاوية ومواصفات الجودة للمشتري.','حدد محطة الحدود وقبول العربات ووثائق الاستيراد المطلوبة.','أكد محطة الوجهة ومسار الحاوية ومتطلبات التفتيش.','حدد الميناء الدقيق وشروط استيراد المنتج.','أكد محطة الاستلام والتعبئة ورسوم الوجهة.','حدد ميناء الوجهة ومتطلبات الاستيراد قبل عرض السعر.','أكد توافر الشحن البحري ووثائق الوجهة.','أكد الميناء وإعادة الشحن ومتطلبات التفتيش.','حدد الميناء أو المعبر البري وشروط أهلية الاستيراد.','أكد محطة الحدود ونوع عربة السكك ونقطة التسليم.','أكد محطة الاستلام وترتيبات العبور.','حدد ميناء أو محطة الوجهة ومتطلبات التسليم.']}
-MAP_NOTE={'en':'Geographic locations; dashed links indicate possible endpoints, not a navigation route.','ru':'Географические точки; пунктир соединяет возможные пункты отправления и назначения, а не показывает трассу перевозки.','fa':'موقعیت جغرافیایی؛ خطوط نقطه‌چین نقاط احتمالی را وصل می‌کنند، نه مسیر واقعی حمل.','hi':'भौगोलिक स्थान; बिंदीदार रेखाएँ संभावित बिंदु दिखाती हैं, वास्तविक परिवहन मार्ग नहीं।','id':'Lokasi geografis; garis putus-putus hanya menghubungkan titik potensial, bukan rute aktual.','vi':'Vị trí địa lý; đường đứt nét nối điểm tiềm năng, không phải tuyến vận tải thực tế.','ar':'مواقع جغرافية؛ الخطوط المتقطعة تصل النقاط المحتملة ولا تمثل مسار النقل الفعلي.'}
+MAP_NOTE={'en': 'Markers indicate potential supply locations. No transport route is shown.', 'ru': 'Маркеры обозначают потенциальные пункты поставки. Трассы перевозок не показаны.', 'fa': 'نشانگرها مکان\u200cهای احتمالی تأمین را مشخص می\u200cکنند. هیچ مسیر حمل\u200cونقلی نمایش داده نشده است.', 'hi': 'चिह्न संभावित आपूर्ति स्थान दिखाते हैं। कोई परिवहन मार्ग नहीं दिखाया गया है।', 'id': 'Penanda menunjukkan lokasi pasokan potensial. Tidak ada rute transportasi yang ditampilkan.', 'vi': 'Các điểm đánh dấu thể hiện địa điểm cung ứng tiềm năng. Không hiển thị tuyến vận tải.', 'ar': 'توضح العلامات مواقع التوريد المحتملة. لا تظهر أي مسارات نقل.'}
 NO_PHOTO={'en':'Lot photo available by request','ru':'Фото конкретной партии — по запросу','fa':'عکس محموله بنا به درخواست','hi':'खेप का फोटो अनुरोध पर','id':'Foto lot berdasarkan permintaan','vi':'Ảnh lô hàng theo yêu cầu','ar':'صورة الدفعة عند الطلب'}
 MODES={'en':'All transport modes|Sea and inland waterway only','ru':'Любой вид транспорта|Только морской и внутренний водный транспорт','fa':'همه روش‌های حمل|فقط حمل دریایی و آبراه داخلی','hi':'सभी परिवहन साधन|केवल समुद्री और अंतर्देशीय जल परिवहन','id':'Semua moda transportasi|Hanya laut dan perairan pedalaman','vi':'Mọi phương thức vận tải|Chỉ đường biển và đường thủy nội địa','ar':'كل وسائل النقل|النقل البحري والمائي الداخلي فقط'}
 TARGET_LABEL={'en':'Illustrative enquiry target; verify the lot','ru':'Ориентир для запроса; подтвердить по партии','fa':'هدف نمونه برای استعلام؛ محموله را تأیید کنید','hi':'अनुरोध का उदाहरण; खेप की पुष्टि करें','id':'Target permintaan ilustratif; verifikasi lot','vi':'Mức tham khảo khi hỏi hàng; xác nhận lô','ar':'هدف استرشادي للطلب؛ تحقق من الدفعة'}

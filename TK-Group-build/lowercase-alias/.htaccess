@@ -1,0 +1,6 @@
+# Lowercase entrance for TK GROUP; no rewrite at the parent PRAMIO site.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(.*)$ /TK-Group/$1 [R=301,L]
+</IfModule>

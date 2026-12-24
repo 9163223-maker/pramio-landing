@@ -1,0 +1,21 @@
+{
+  "old_fingerprint": "3ae36f7b6b7390050322beaf22a043ce106a8d3d7aa77c19f1ce8d88835b139a",
+  "new_fingerprint": "61f9e0afbfdc47facf1df3e0cd57dcd4ce03e0f3ca93a354bc2a532d663369cf",
+  "fresh_real_navigations": 2898,
+  "inherited_prior_pass_with_identical_page_and_dependencies": 4662,
+  "fresh_interactions": 476,
+  "inherited_interactions": 532,
+  "fresh_extras": 112,
+  "inherited_extras": 0,
+  "failures": 0,
+  "coverage_union": 7560,
+  "old_manifest_files": [
+    "../final-approved/qa-matrix-evidence/chromium/matrix.json",
+    "../final-approved/qa-matrix-evidence/webkit/matrix.json"
+  ],
+  "fresh_manifest_files": [
+    "fresh-matrix/chromium/matrix.json",
+    "fresh-matrix/webkit/matrix.json"
+  ],
+  "statement": "Prior PASS preserved as prior fingerprint; dependency-equivalent unchanged pages and new actual fresh navigations jointly cover all matrix tuples. This is NOT a claim that all 7560 navigations were freshly executed on the new package."
+}

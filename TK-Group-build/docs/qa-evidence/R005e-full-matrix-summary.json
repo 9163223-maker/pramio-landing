@@ -1,0 +1,39 @@
+{
+  "files": [
+    "qa-matrix-evidence/chromium/matrix.json",
+    "qa-matrix-evidence/webkit/matrix.json"
+  ],
+  "matrix": {
+    "expected": 7560,
+    "attempted": 7560,
+    "pass_count": 7560,
+    "fail_count": 0,
+    "not_run": 0,
+    "unexpected": 0,
+    "missing_samples": []
+  },
+  "extras": {
+    "expected": 112,
+    "attempted": 112,
+    "pass_count": 112,
+    "fail_count": 0,
+    "not_run": 0,
+    "unexpected": 0,
+    "missing_samples": []
+  },
+  "controls": {
+    "expected": 1008,
+    "attempted": 1008,
+    "pass_count": 1008,
+    "fail_count": 0,
+    "not_run": 0,
+    "unexpected": 0,
+    "missing_samples": []
+  },
+  "distinct_package_fingerprints": [
+    "3ae36f7b6b7390050322beaf22a043ce106a8d3d7aa77c19f1ce8d88835b139a"
+  ],
+  "duplicates": [],
+  "failures": [],
+  "physical_iPhone": "BLOCKED: WebKit emulation is not a physical iPhone"
+}

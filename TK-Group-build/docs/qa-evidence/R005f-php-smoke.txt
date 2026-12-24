@@ -1,0 +1,21 @@
+No syntax errors detected in <local-test-root>/TK-Group/render.php
+No syntax errors detected in <local-test-root>/TK-Group/media.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/preflight.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/backup.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/restore.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/mail-worker.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/create-admin.php
+No syntax errors detected in <local-test-root>/TK-Group/ops/bootstrap.php
+No syntax errors detected in <local-test-root>/TK-Group/content.php
+No syntax errors detected in <local-test-root>/TK-Group/api.php
+No syntax errors detected in <local-test-root>/TK-Group/admin.php
+Administrator created.
+PHP validation, RFQ/SUP, dedupe, origin, access, PDF and CSV checks PASS
+CSRF, authenticated roles, filtering, CMS media isolation, escaped server SEO and logout PASS
+Preflight and consistent SQLite/PDF backup PASS
+Verified backup restored to a new private directory. Live data unchanged.
+TK GROUP: RuntimeException (operation failed)
+Restore failed. No live data changed; inspect the staged private directory if created.
+Verified restore to a fresh private root; overwrite of live data denied PASS
+Private storage refusal before webroot creation PASS
+CLI empty DOCUMENT_ROOT / public sibling refusal before creation PASS

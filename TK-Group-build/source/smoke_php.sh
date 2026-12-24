@@ -9,7 +9,16 @@ find "$tmp/web/TK-Group" -name '*.php' -print0 | xargs -0 -n1 php -l
 export TK_INITIAL_PASSWORD='CI-only-test-password-888'
 php "$tmp/web/TK-Group/ops/create-admin.php" ciadmin
 unset TK_INITIAL_PASSWORD
-php -S 127.0.0.1:8769 -t "$tmp/web" >"$tmp/server.log" 2>&1 & server=$!
+# Emulate the exact localized-directory rewrite in .htaccess in the PHP test server.
+cat > "$tmp/router.php" <<'PHP'
+<?php
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if(preg_match('~^/TK-Group/(en|ru|fa|hi|id|vi|ar)/(?:[a-z0-9-]+/)*(?:index\.html)?$~D',$path)){
+  require $_SERVER['DOCUMENT_ROOT'].'/TK-Group/render.php';return true;
+}
+return false;
+PHP
+php -S 127.0.0.1:8769 -t "$tmp/web" "$tmp/router.php" >"$tmp/server.log" 2>&1 & server=$!
 for i in {1..30}; do curl -fsS http://127.0.0.1:8769/TK-Group/en/ >/dev/null && break; sleep .2; done
 base=http://127.0.0.1:8769/TK-Group
 url=$base/api.php
@@ -56,6 +65,59 @@ test "$(status "${multipart[@]}" -F "attachment=@$tmp/good.pdf;type=application/
 curl -fsS -b "$tmp/cookies" "$base/admin.php?download=3" > "$tmp/download.pdf"
 cmp "$tmp/good.pdf" "$tmp/download.pdf"
 echo 'PHP validation, RFQ/SUP, dedupe, origin, access, PDF and CSV checks PASS'
+token(){ curl -fsS -b "$1" -c "$1" "$base/admin.php$2" | sed -n 's/.*name="csrf" value="\([a-f0-9]*\)".*/\1/p' | head -1; }
+csrf=$(token "$tmp/cookies" '')
+test -n "$csrf"
+test "$(status -b "$tmp/cookies" -d 'action=status&csrf=bad&id=1&status=closed' "$base/admin.php")" = 403
+test "$(status -b "$tmp/cookies" -d "action=status&csrf=$csrf&id=1&status=processing" "$base/admin.php")" = 303
+curl -fsS -b "$tmp/cookies" "$base/admin.php?status=processing" > "$tmp/status.html"; grep -q 'В обработке' "$tmp/status.html"
+test "$(status -b "$tmp/cookies" -d "action=newuser&csrf=$csrf&username=cieditor&password=CI-only-editor-password-888&role=editor" "$base/admin.php")" = 303
+test "$(status -b "$tmp/cookies" -d "action=newuser&csrf=$csrf&username=cimanager&password=CI-only-manager-password-888&role=manager" "$base/admin.php")" = 303
+login_role(){ local name=$1 pass=$2 jar=$3 t; touch "$jar"; t=$(token "$jar" ''); curl -fsS -b "$jar" -c "$jar" -d "action=login&csrf=$t&username=$name&password=$pass" "$base/admin.php" -o /dev/null; }
+login_role cieditor CI-only-editor-password-888 "$tmp/editor"
+login_role cimanager CI-only-manager-password-888 "$tmp/manager"
+editor_csrf=$(token "$tmp/editor" '')
+manager_csrf=$(token "$tmp/manager" '')
+test "$(status -b "$tmp/editor" "$base/admin.php?export=1")" = 403
+test "$(status -b "$tmp/editor" "$base/admin.php?download=3")" = 403
+test "$(status -b "$tmp/editor" -d "action=status&csrf=$editor_csrf&id=1&status=closed" "$base/admin.php")" = 403
+test "$(status -b "$tmp/manager" -d "action=content&csrf=$manager_csrf&language=en&page=products/wheat-3&field=title&value=unauthorized" "$base/admin.php")" = 403
+test "$(status -b "$tmp/manager" -d "action=newuser&csrf=$manager_csrf&username=evil&password=CI-only-password-888&role=admin" "$base/admin.php")" = 403
+test "$(status -b "$tmp/editor" -d "action=content&csrf=$editor_csrf&language=en&page=missing&field=title&value=test" "$base/admin.php")" = 422
+# Exact CMS page and field; text is persisted as data, never interpreted as markup.
+cms=(--data-urlencode action=content --data-urlencode "csrf=$editor_csrf" --data-urlencode language=en --data-urlencode page=products/wheat-3)
+test "$(status -b "$tmp/editor" "${cms[@]}" --data-urlencode field=seo_title --data-urlencode 'value=QA <script>alert(1)</script>' "$base/admin.php")" = 303
+curl -fsS "$base/en/products/wheat-3/" > "$tmp/rendered.html"
+grep -q '<title>QA &lt;script&gt;alert(1)&lt;/script&gt;</title>' "$tmp/rendered.html"
+! grep -q '<title>QA <script>' "$tmp/rendered.html"
+curl -fsS -b "$tmp/editor" "$base/admin.php?view=content&language=en&page=products/wheat-3&field=seo_title" > "$tmp/cms.html"
+grep -q 'QA &lt;script&gt;alert(1)&lt;/script&gt;' "$tmp/cms.html"
+# Valid, real, 100x100 non-executable PNG; private PDF is not reused as public document.
+python3 - "$tmp" <<'PYPNG'
+import sys,zlib,struct
+from pathlib import Path
+chunk=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+data=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',100,100,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\0\xaa\0'*100)*100))+chunk(b'IEND',b'')
+(Path(sys.argv[1])/'good.png').write_bytes(data)
+PYPNG
+media=(-F action=content -F "csrf=$editor_csrf" -F language=en -F page=products/wheat-3)
+test "$(status -b "$tmp/editor" "${media[@]}" -F field=photo -F "asset=@$tmp/good.pdf;type=image/png" "$base/admin.php")" = 422
+test "$(status -b "$tmp/editor" "${media[@]}" -F field=photo -F "asset=@$tmp/good.png;type=image/png" "$base/admin.php")" = 303
+test "$(status -b "$tmp/editor" "${media[@]}" -F field=document -F "asset=@$tmp/good.pdf;type=application/pdf" "$base/admin.php")" = 303
+purl=$(php -r '$db=new PDO("sqlite:".getenv("TK_PRIVATE_DIR")."/tkgroup.sqlite");$q=$db->prepare("SELECT value FROM content WHERE field=?");$q->execute(["photo"]);echo $q->fetchColumn();')
+durl=$(php -r '$db=new PDO("sqlite:".getenv("TK_PRIVATE_DIR")."/tkgroup.sqlite");$q=$db->prepare("SELECT value FROM content WHERE field=?");$q->execute(["document"]);echo $q->fetchColumn();')
+curl -fsS "http://127.0.0.1:8769$purl" > "$tmp/public.png"; cmp "$tmp/public.png" "$tmp/good.png"
+curl -fsS "http://127.0.0.1:8769$durl" > "$tmp/public.pdf"; cmp "$tmp/public.pdf" "$tmp/good.pdf"
+curl -fsS "$base/content.php?lang=en&page=products/wheat-3" > "$tmp/cms.json"
+php -r '$x=json_decode(file_get_contents($argv[1]),true);if(!$x["ok"]||$x["content"]["photo"]!==$argv[2]||$x["content"]["document"]!==$argv[3]||$x["content"]["seo_title"]!=="QA <script>alert(1)</script>")exit(1);' "$tmp/cms.json" "$purl" "$durl"
+test "$(status "$base/content.php?lang=en&page=missing")" = 404
+test "$(status "$base/content.php?lang=en&page=../ops")" = 400
+test "$(status -b "$tmp/editor" "${cms[@]}" --data-urlencode field=photo --data-urlencode reset=1 "$base/admin.php")" = 303
+test "$(status "http://127.0.0.1:8769$purl")" = 404
+test "$(status -b "$tmp/editor" -d "action=logout&csrf=$editor_csrf" "$base/admin.php")" = 303
+test "$(status -b "$tmp/editor" "${cms[@]}" --data-urlencode field=title --data-urlencode value=unauthorized "$base/admin.php")" = 403
+echo 'CSRF, authenticated roles, filtering, CMS media isolation, escaped server SEO and logout PASS'
+
 test "$(status "$base/ops/preflight.php")" = 404
 test "$(status "$base/ops/backup.php")" = 404
 export TK_MANAGER_EMAIL='manager@example.test' TK_FROM_EMAIL='sender@example.test'
@@ -65,3 +127,23 @@ backup=$(php "$tmp/web/TK-Group/ops/backup.php")
 backup_dir="$TK_PRIVATE_DIR/backups/$backup"
 php -r '$d=$argv[1];$p=json_decode(file_get_contents($d."/manifest.json"),true);foreach($p["sha256"] as $f=>$h){if(hash_file("sha256",$d."/".$f)!==$h)exit(1);}$db=new SQLite3($d."/tkgroup.sqlite",SQLITE3_OPEN_READONLY);if($db->querySingle("SELECT count(*) FROM requests")!=3||$db->querySingle("PRAGMA integrity_check")!=="ok"||count(glob($d."/uploads/*.pdf"))!==1)exit(1);' "$backup_dir"
 echo 'Preflight and consistent SQLite/PDF backup PASS'
+
+test "$(status "$base/ops/restore.php")" = 404
+TK_RESTORE_DIR="$tmp/restored" php "$tmp/web/TK-Group/ops/restore.php" "$backup"
+php -r '$d=$argv[1];$db=new SQLite3($d."/tkgroup.sqlite",SQLITE3_OPEN_READONLY);if($db->querySingle("SELECT count(*) FROM requests")!=3||$db->querySingle("SELECT count(*) FROM media")!=2||$db->querySingle("PRAGMA integrity_check")!=="ok"||count(glob($d."/uploads/*.pdf"))!==1||count(glob($d."/media/*"))!==2||$db->querySingle("SELECT count(*) FROM users")!=3)exit(1);' "$tmp/restored"
+if TK_RESTORE_DIR="$TK_PRIVATE_DIR" php "$tmp/web/TK-Group/ops/restore.php" "$backup"; then exit 1; fi
+echo 'Verified restore to a fresh private root; overwrite of live data denied PASS'
+
+# Private path inside webroot must fail before creating a directory.
+TK_PRIVATE_DIR="$tmp/web/forbidden-private" php -r '$_SERVER["DOCUMENT_ROOT"]=$argv[1];require $argv[2];try{tk_private();exit(1);}catch(RuntimeException $e){exit(0);}' "$tmp/web" "$tmp/web/TK-Group/ops/bootstrap.php"
+test ! -e "$tmp/web/forbidden-private"
+echo 'Private storage refusal before webroot creation PASS'
+
+# PHP CLI can populate DOCUMENT_ROOT with an empty string. Never interpret
+# that as cwd: cwd may be inside TK-Group, leaving siblings falsely private.
+(
+  cd "$tmp/web/TK-Group"
+  TK_PRIVATE_DIR="$tmp/web/forbidden-cli" php -r 'unset($_SERVER["DOCUMENT_ROOT"]);require "ops/bootstrap.php";try{tk_private();exit(1);}catch(RuntimeException $e){exit(0);}'
+)
+test ! -e "$tmp/web/forbidden-cli"
+echo 'CLI empty DOCUMENT_ROOT / public sibling refusal before creation PASS'
