@@ -1,11 +1,11 @@
-"""Rebuild R003 from the exact verified R001.1 ZIP plus tracked overlay."""
+"""Rebuild R004 from the exact verified R001.1 ZIP plus tracked overlay."""
 from pathlib import Path
 import hashlib,json,zipfile,shutil,sys
 from subprocess import run
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
 ARCHIVE=BASE/'TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip'
-OUTPUT=BASE/'TK-GROUP-EXPORT-R003-FULL-UNZIP-PUBLIC_HTML.zip'
+OUTPUT=BASE/'TK-GROUP-EXPORT-R004-FULL-UNZIP-PUBLIC_HTML.zip'
 ROOT=BASE/'TK-Group'
 def digest(p):
  return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -20,7 +20,7 @@ if ARCHIVE.exists():
  shutil.copytree(BASE/'overlay',ROOT,dirs_exist_ok=True)
 elif not ROOT.is_dir():raise SystemExit('base package missing')
 run([sys.executable,str(HERE/'build.py')],check=True)
-manifest={'release':'R003','status':'FULL_PACKAGE_HOST_PREFLIGHT_REQUIRED','base':'/TK-Group/','files':[]}
+manifest={'release':'R004','status':'FULL_PACKAGE_HOST_PREFLIGHT_REQUIRED','base':'/TK-Group/','files':[]}
 for p in sorted(ROOT.rglob('*')):
  if p.is_file() and p.name!='manifest.json':
   assert not p.is_symlink()

@@ -18,6 +18,8 @@ for lang in LANGS:
    if not condition: errors.append(f'{label}: {msg}')
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
+  controls=doc.xpath('//*[@class="cardlink" or contains(concat(" ",normalize-space(@class)," ")," button ") or @class="mobile-toggle"]')
+  check(not any(any(c in e.text_content() for c in '↗↖☰◎▾') for e in controls),'decorative Unicode arrow')
   expected=ORIGIN+BASE+lang+'/'+(r+'/' if r else '')
   check(doc.xpath('//link[@rel="canonical"]/@href')==[expected],'canonical')
   alt={e.get('hreflang'):e.get('href') for e in doc.xpath('//link[@rel="alternate"]')}

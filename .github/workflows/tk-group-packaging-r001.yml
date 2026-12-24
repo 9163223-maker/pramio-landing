@@ -1,4 +1,4 @@
-name: TK GROUP R003 acceptance
+name: TK GROUP R004 acceptance
 on:
   push:
     branches:
@@ -25,9 +25,9 @@ jobs:
           bash source/smoke_php.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R003-full
+          name: TK-GROUP-EXPORT-R004-full
           path: |
-            TK-Group-build/TK-GROUP-EXPORT-R003-FULL-UNZIP-PUBLIC_HTML.zip
+            TK-Group-build/TK-GROUP-EXPORT-R004-FULL-UNZIP-PUBLIC_HTML.zip
             TK-Group-build/static-test.json
   browser-qa:
     needs: validate-package
@@ -37,23 +37,25 @@ jobs:
       fail-fast: false
       matrix:
         language: [en, ru, fa, hi, id, vi, ar]
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R003-full
+          name: TK-GROUP-EXPORT-R004-full
           path: TK-Group-build
       - name: Install browser
         working-directory: TK-Group-build
         run: |
           npm install --no-save --no-package-lock playwright
-          npx playwright install --with-deps chromium
-      - name: Browser scenarios (360 render checks per language)
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Browser scenarios (cross-engine full route checks)
         working-directory: TK-Group-build
         env:
           TK_QA_LANG: ${{ matrix.language }}
+          TK_QA_ENGINE: ${{ matrix.engine }}
         run: |
-          unzip -q TK-GROUP-EXPORT-R003-FULL-UNZIP-PUBLIC_HTML.zip
+          unzip -q TK-GROUP-EXPORT-R004-FULL-UNZIP-PUBLIC_HTML.zip
           export TK_PRIVATE_DIR="$(mktemp -d)"
           php -S 127.0.0.1:8765 -t . > /tmp/tk-group-http.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/TK-Group/en/ >/dev/null && break; sleep .2; done
@@ -62,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TK-GROUP-R003-browser-${{ matrix.language }}
+          name: TK-GROUP-R004-browser-${{ matrix.engine }}-${{ matrix.language }}
           path: |
             TK-Group-build/qa/
             TK-Group-build/browser-test.json
