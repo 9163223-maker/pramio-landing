@@ -81,12 +81,38 @@ function tk_catalog(): array {
 }
 function tk_page(string $language,string $page): bool {return in_array($language,TK_LANGS,true)&&in_array($page,tk_catalog()['pages'],true);}
 function tk_allowed_content_field(string $page,string $field): bool {
+    if(!in_array($page,tk_catalog()['pages'],true))return false;
     if(in_array($field,['title','description','seo_title','seo_description','document_label','document'],true))return true;
-    if(str_starts_with($page,'products/'))return in_array($field,['photo','photo_alt'],true)||preg_match('/^spec_(?:[0-9]|1[0-3])$/D',$field)===1;
-    return (str_starts_with($page,'markets/')||str_starts_with($page,'logistics/'))&&$field==='route_note';
+    // The generated English template defines structural ownership for every
+    // locale. Positional legacy spec_N records remain compatible, but a field
+    // with no real slot can no longer be accepted as a successful publication.
+    static $templates=[];
+    if(!array_key_exists($page,$templates)){
+        $filename=dirname(__DIR__).'/en/'.($page!==''?$page.'/':'').'index.html';
+        $templates[$page]=is_file($filename)?(string)file_get_contents($filename):'';
+    }
+    $html=$templates[$page];
+    if(str_starts_with($page,'products/')){
+        if(in_array($field,['photo','photo_alt'],true))return str_contains($html,'data-cms-field="photo"');
+        if(preg_match('/^spec_(?:[0-9]|1[0-3])$/D',$field))return str_contains($html,'data-cms-field="'.$field.'"');
+    }
+    return (str_starts_with($page,'markets/')||str_starts_with($page,'logistics/'))&&$field==='route_note'&&str_contains($html,'data-cms-field="route_note"');
 }
 function tk_media_url(string $id): string{return '/TK-Group/media.php?id='.$id;}
 function tk_media_id(string $url): ?string{return preg_match('~^/TK-Group/media\.php\?id=([a-f0-9]{40})$~D',$url,$m)?$m[1]:null;}
+function tk_public_media_record(PDO $db,string $id,?string $expectedField=null): ?array {
+    if(!preg_match('/^[a-f0-9]{40}$/D',$id)||($expectedField!==null&&!in_array($expectedField,TK_MEDIA_FIELDS,true)))return null;
+    $s=$db->prepare('SELECT * FROM media WHERE id=?');$s->execute([$id]);$row=$s->fetch();if(!$row)return null;
+    $extensions=['image/webp'=>'webp','image/jpeg'=>'jpg','image/png'=>'png','application/pdf'=>'pdf'];
+    $mime=$row['mime'];if(!isset($extensions[$mime])||$row['filename']!==$id.'.'.$extensions[$mime])return null;
+    $field=$mime==='application/pdf'?'document':'photo';if($expectedField!==null&&$field!==$expectedField)return null;
+    $refs=$db->prepare('SELECT language,page,field FROM content WHERE value=? AND field=?');$refs->execute([tk_media_url($id),$field]);
+    $published=false;foreach($refs as $ref)if(tk_page($ref['language'],$ref['page'])&&tk_allowed_content_field($ref['page'],$field)){$published=true;break;}
+    if(!$published)return null;
+    $path=tk_private_subdir('media').'/'.$row['filename'];
+    if(is_link($path)||!is_file($path)||filesize($path)!==(int)$row['bytes']||hash_file('sha256',$path)!==$row['sha256'])return null;
+    $row['private_path']=$path;return $row;
+}
 function tk_clean_filename(string $name): string {
     $name=basename(str_replace('\\','/',$name));$name=preg_replace('/[\x00-\x1f\x7f]/','',$name)??'';
     if(!preg_match('//u',$name))return 'file';
@@ -107,7 +133,8 @@ function tk_validate_upload(array $f,int $max,array $mimes): array {
 function tk_content(PDO $db,string $language,string $page): array {
     $s=$db->prepare('SELECT field,value FROM content WHERE language=? AND page=?');$s->execute([$language,$page]);$result=[];
     foreach($s as $row){$field=$row['field'];$value=$row['value'];if(!tk_allowed_content_field($page,$field))continue;
-       if(in_array($field,TK_MEDIA_FIELDS,true)&&tk_media_id($value)===null)continue;$result[$field]=$value;}
+       if(in_array($field,TK_MEDIA_FIELDS,true)){ $id=tk_media_id($value);if($id===null||tk_public_media_record($db,$id,$field)===null)continue;}
+       $result[$field]=$value;}
     return $result;
 }
 function tk_h(string $s): string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}

@@ -1,8 +1,8 @@
-# TK GROUP EXPORT R006 FULL
+# TK GROUP EXPORT R007 FULL
 
 Packaging branch only: `packaging/tk-group-export-r001-2026-12-24`. Production and main are never changed by the build.
 
-The package reconstructs the full site from the immutable R001.1 base ZIP (verified Git blob), applies the tracked overlay, regenerates all declared locale routes, builds a SHA-256 manifest, checks every packed file, and writes `TK-GROUP-EXPORT-R006-FULL-UNZIP-PUBLIC_HTML.zip`. Use a clean disposable checkout; the build refuses to overwrite an existing extracted site. No private database, configuration, uploaded documents, keys, or archive of the original corporate card may be shipped.
+The package reconstructs the full site from the immutable R001.1 base ZIP (verified Git blob), applies the tracked overlay, regenerates all declared locale routes, builds a SHA-256 manifest, checks every packed file, and writes `TK-GROUP-EXPORT-R007-FULL-UNZIP-PUBLIC_HTML.zip`. Use a clean disposable checkout; the build refuses to overwrite an existing extracted site. No private database, configuration, uploaded documents, keys, or archive of the original corporate card may be shipped.
 
 Run from `TK-Group-build/`:
 

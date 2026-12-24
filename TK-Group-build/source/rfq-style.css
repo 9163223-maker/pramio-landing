@@ -1,0 +1,20 @@
+/* R007 RFQ: one grouped layout at all viewport sizes; optional fields disclosed on demand. */
+.rfq-form{gap:22px}
+.rfq-section{min-inline-size:0;border:0;margin:0;padding:0}
+.rfq-section legend{padding:0;margin-block-end:14px;font-size:1.12rem;font-weight:720;color:var(--ink);line-height:1.35}
+.rfq-section+ .rfq-section{padding-block-start:12px;border-block-start:1px solid var(--line)}
+.rfq-details{min-inline-size:0;border:1px solid var(--line);border-radius:8px;background:#f8faf7}
+.rfq-details summary{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;font-weight:680;min-height:52px;padding:14px 16px;color:var(--forest)}
+.rfq-details summary::-webkit-details-marker{display:none}
+.rfq-details summary::after{content:"";display:block;flex:none;width:9px;height:9px;border-inline-end:1.7px solid currentColor;border-block-end:1.7px solid currentColor;transform:rotate(45deg);margin-inline-end:3px}
+.rfq-details[open] summary::after{transform:rotate(225deg)}
+.rfq-details[open] summary{border-block-end:1px solid var(--line)}
+.rfq-details-body{padding:16px}
+.rfq-details-body>p{margin:0 0 16px}
+.rfq-market-context{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid #cddbd2;border-radius:8px;background:#eef4ef;padding:16px;color:var(--ink)}
+.rfq-market-context>div{flex:1 1 240px;min-inline-size:0}
+.rfq-market-context p{margin:0}
+.rfq-market-context strong{font-size:.86rem;color:var(--forest)}
+.rfq-market-name{font-weight:720;font-size:1.1rem;margin-block:3px 5px!important}
+.rfq-market-clear{border:1px solid #a8baae;background:white;color:var(--forest);padding:9px 12px;border-radius:6px;min-height:44px;max-width:100%;font:inherit;font-size:.86rem;cursor:pointer}
+@media(max-width:575px){.rfq-form{gap:18px}.rfq-details-body{padding:14px}.rfq-market-context{align-items:start}.rfq-market-clear{align-self:start}}

@@ -1,10 +1,11 @@
 from pathlib import Path
-from urllib.parse import urlsplit,unquote
+from urllib.parse import urlsplit,unquote,parse_qs
 from lxml import html,etree
 from collections import Counter
 import json,re,os
 from html import unescape
 from content import *
+from commercial import commercial,SPEC_IDS
 from build import ROOT,ALL,BASE,ORIGIN,LOW_VALUE,PRODUCT_PHOTOS,SPEC_INDEX
 assert set(PRODUCT_PHOTOS)==set(PRODS), 'missing category illustration'
 credits=json.loads((ROOT/'assets/img/credits.json').read_text())
@@ -13,7 +14,7 @@ assert PRODUCT_PHOTOS['bottled-sunflower-oil']=='oil-5l-schematic', '5L must use
 assert all(v in credits and credits[v].get('license') and (ROOT/'assets/img'/f'{v}.webp').is_file() for v in PRODUCT_PHOTOS.values()), 'missing licensed visual'
 baseline=os.environ.get('TK_QA_RELEASE')=='R004'
 GLYPHS=re.compile(r'[\u2190-\u21ff\u23e9-\u23fa\u25a0-\u25ff\u2600-\u26ff\u2700-\u27bf\u2900-\u297f\u2b00-\u2bff\U0001f000-\U0001faff\ufe0f\u20e3]')
-errors=[];links=0;pages=0;forms=0;products=0;maps=0;images=0;descs=[];titles=[];indexable=set()
+errors=[];links=0;pages=0;forms=0;products=0;maps=0;images=0;descs=[];titles=[];indexable=set();spec_count=Counter()
 for lang in LANGS:
  for r in ALL:
   f=ROOT/lang/r/'index.html';pages+=1
@@ -24,9 +25,11 @@ for lang in LANGS:
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
   if not baseline:
-   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R006':
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007'):
     check(len(doc.xpath('//footer//a[@href="https://db-ip.com/"]'))==1,'required DB-IP attribution')
     check(len(doc.xpath('//details[contains(concat(" ",normalize-space(@class)," ")," lang ")]//a[@data-lang]'))==7,'seven language choices')
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R007':
+    check(len(doc.xpath('//footer//h2[@class="footer-heading"]'))==3,'footer section heading hierarchy')
    previous=0
    for e in doc.xpath('//main//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]'):
     level=int(e.tag[1]);check(level<=previous+1,f'heading skipped H{previous} to H{level}: {e.text_content()[:80]}');previous=level
@@ -75,11 +78,33 @@ for lang in LANGS:
       if not item.strip():continue
       image_path=item.strip().split()[0];check(image_path.startswith(BASE) and (ROOT/unquote(urlsplit(image_path).path[len(BASE):])).is_file(),'missing responsive image: '+image_path)
 
+  c=commercial(lang)
+  check(len(doc.xpath('//form[@data-rfq]'))==(1 if r in ('rfq','buyers','suppliers') else 0),'central forms only')
+  if r in ('about','contacts'):
+   blocks=doc.xpath('//*[@class="company-identity"]')
+   check(len(blocks)==1 and all(str(c.get(k,'ООО «ТК ГРУПП»')) in blocks[0].text_content() for k in ('company_tax_id','company_registration_id','company_registered_address','company_legal_name')),'legal identity facts')
+   check(len(doc.xpath('//a[@href="'+c['company_registry_url']+'"]'))>=1,'registry link')
+   check(len(doc.xpath('//a[@href="'+BASE+'assets/docs/company-profile-'+('ru' if lang=='ru' else 'en')+'.pdf"]'))>=1,'company PDF link')
+  if r.startswith('markets/'):
+   market=r.split('/')[1]
+   quotes=[parse_qs(urlsplit(x).query) for x in doc.xpath('//a/@href') if urlsplit(x).path==BASE+lang+'/rfq/']
+   check(bool(quotes) and all(q.get('market')==[market] and q.get('source')==[r] for q in quotes),'market quote slug/source')
+   product_links=[(urlsplit(x).path.rstrip('/').split('/')[-1],parse_qs(urlsplit(x).query)) for x in doc.xpath('//a/@href') if urlsplit(x).path.startswith(BASE+lang+'/products/')]
+   contextual=[(sku,q) for sku,q in product_links if q.get('market')==[market] and q.get('source')==[r]]
+   check(set(sku for sku,q in contextual)==set(c['markets'][market]['products']),'curated market product context')
   for form in doc.xpath('//form[@data-rfq]'):
    forms+=1;names=[e.get('name') for e in form.xpath('.//*[@name]')]
    req={'company','name','country','email','phone','whatsapp','product','volume','requirements','attachment','consent','language','source'}
    check(req<=set(names),'missing fields')
    check(len(set(names))==len(names),'duplicate name')
+   if r!='suppliers':
+    check(form.xpath('.//input[@name="market_context"]/@value')==[''],'empty market context')
+    details=form.xpath('.//details[@data-rfq-details]')
+    check(len(details)==1 and details[0].get('open') is None,'optional details closed')
+    if details:
+     check(set(details[0].xpath('.//*[@name]/@name'))>={'transport','incoterms','attachment'},'optional details fields')
+     check(not details[0].xpath('.//*[@required]'),'required fields collapsed')
+    check(not form.xpath('.//*[@name="country" or @name="destination"][@value and @value!=""]'),'unfounded destination')
    check(len(form.xpath('.//select[@name="product"]/option'))==18,'product options')
    if r=='suppliers':
     check(len(form.xpath('.//input[@name="location"][@required]'))==1,'supplier location')
@@ -87,11 +112,17 @@ for lang in LANGS:
   if r.startswith('products/'):
    products+=1;k=r.split('/')[1]
    check(bool(doc.xpath('//a[contains(@href,"?product=")]')),'product RFQ')
-   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R006':
+   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007'):
     from urllib.parse import urlsplit,parse_qs
     rfqs=[x for x in doc.xpath('//a/@href') if urlsplit(x).path==BASE+lang+'/rfq/']
     check(len(rfqs)>=4 and all(parse_qs(urlsplit(x).query).get('product')==[k] and parse_qs(urlsplit(x).query).get('source')==[r] for x in rfqs),'every product quote action retains SKU/source')
-   check(len(doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," specrow ")]'))==len(SPEC_INDEX[k]),'spec coverage')
+   rows=doc.xpath('//*[@data-spec-id]')
+   expected_specs=c['product_specs'][k]
+   spec_count[lang]+=len(rows)
+   check([x.get('data-spec-id') for x in rows]==[x['id'] for x in expected_specs],'exact localized specification IDs/order')
+   for row,item in zip(rows,expected_specs):
+    check(row.xpath('./span[1]/text()')==[item['label']] and row.xpath('./span[1]/small/text()')==([item['unit']] if item.get('unit') else []) and row.xpath('./span[2]/text()')==[item.get('target') or c['spec_pending']],'specification label/unit/target '+item['id'])
+   check(set(SPEC_IDS[i] for i in SPEC_INDEX[k])<={x.get('data-spec-id') for x in rows},'base spec coverage')
    actual=doc.xpath('//img[@class="productimage"]/@src')
    check(actual==([BASE+'assets/img/'+PRODUCT_PHOTOS[k]+'.webp'] if k in PRODUCT_PHOTOS else []),'wrong product photo')
    check(len(doc.xpath('//*[@class="terms-grid"]/div'))==2,'Incoterms grouping')
@@ -116,6 +147,7 @@ if len(set(descs))!=pages:errors.append('duplicate descriptions: '+str([k for k,
 # Home and RFQ title may use identical localized wording only if actual title collision; report, do not hide.
 if len(set(titles))!=pages:errors.append('duplicate titles: '+str([k for k,v in Counter(titles).items() if v>1][:10]))
 if not baseline:
+ if forms!=21 or spec_count!=Counter({lang:99 for lang in LANGS}):errors.append('R007 forms/spec count '+str((forms,spec_count)))
  if (pages,len(ALL),len(LANGS),len(PRODS))!=(420,60,7,17): errors.append('page/catalog coverage count changed')
  for name in ('brand-light.svg','brand-dark.svg','favicon.svg'):
   candidates=list((ROOT/'assets').rglob(name))
@@ -123,7 +155,7 @@ if not baseline:
   svg=etree.parse(str(candidates[0]));r=svg.getroot()
   if not r.get('viewBox') or svg.xpath('//*[local-name()="script" or local-name()="foreignObject"]'):errors.append('unsafe/invalid identity SVG: '+name)
   if any(v.startswith(('http:','https:','//')) for v in svg.xpath('//@*[local-name()="href"]')):errors.append('external resource in identity SVG: '+name)
- for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
+ for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*Path(__file__).parent.glob('commercial.py'),*Path(__file__).parent.glob('rfq.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
   txt=unescape(file.read_text())
   # JS/code point escapes and CSS pseudo-content escapes (not normal prose).
   txt=re.sub(r'\\u\{([0-9a-fA-F]{4,6})\}|\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1) or m.group(2),16)),txt)
@@ -131,5 +163,5 @@ if not baseline:
    txt=re.sub(r'\\([0-9a-fA-F]{4,6})(?:\s|(?=["\']))?',lambda m:chr(int(m.group(1),16)) if int(m.group(1),16)<=0x10FFFF else m[0],txt)
   found=GLYPHS.findall(txt)
   if found:errors.append(f'decorative Unicode in {file.relative_to(ROOT.parent)}: '+repr(sorted(set(found))))
-print(json.dumps({'pages':pages,'indexed':len(indexable),'unique_descriptions':len(set(descs)),'unique_titles':len(set(titles)),'internal_link_checks':links,'image_tags':images,'forms':forms,'product_pages':products,'interactive_maps':maps,'errors':errors[:50],'error_count':len(errors)},ensure_ascii=False,indent=2))
+print(json.dumps({'pages':pages,'indexed':len(indexable),'unique_descriptions':len(set(descs)),'unique_titles':len(set(titles)),'internal_link_checks':links,'image_tags':images,'forms':forms,'product_pages':products,'specification_fields':dict(spec_count),'interactive_maps':maps,'errors':errors[:50],'error_count':len(errors)},ensure_ascii=False,indent=2))
 assert not errors

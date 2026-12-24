@@ -242,8 +242,8 @@ async function controls(page,label,url){
   await ctrl(label,'search-real-product',async()=>{const s=await page.locator('[data-product-card] h3').first().textContent();await page.locator('#product-search').fill(s);return await page.locator('[data-product-card]:visible').count()>=1&&await page.locator('[data-product-card]:visible').count()<17&&!await page.locator('#no-results').isVisible()});
  }
  if(route==='rfq'&&[390,1440].includes(width)){
-  await ctrl(label,'prefill-product-market',async()=>{await page.goto(url+'?product=wheat-3&market=India&source=products%2Fwheat-3#main',{waitUntil:'domcontentloaded'});return await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=country]').inputValue()==='India'});
-  await ctrl(label,'incoterms-marine-only',async()=>{const t=page.locator('[name=transport]'),i=page.locator('[name=incoterms]');await t.selectOption('ship');await i.selectOption('CIF');await t.selectOption('hopper');return await i.inputValue()===''&&await i.locator('option[value=CIF]').isDisabled()});
+  await ctrl(label,'prefill-product-market',async()=>{await page.goto(url+'?product=wheat-3&market=india&source=products%2Fwheat-3#main',{waitUntil:'domcontentloaded'});return await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=market_context]').inputValue()==='india'&&await page.locator('[name=country]').inputValue()===''&&await page.locator('[name=destination]').inputValue()===''&&await page.locator('[data-rfq-market-context]').isVisible()});
+  await ctrl(label,'incoterms-marine-only',async()=>{await page.locator('details[data-rfq-details] summary').click();const t=page.locator('[name=transport]'),i=page.locator('[name=incoterms]');await t.selectOption('ship');await i.selectOption('CIF');await t.selectOption('hopper');return await i.inputValue()===''&&await i.locator('option[value=CIF]').isDisabled()});
   await ctrl(label,'required-form-validation',async()=>{const form=page.locator('form[data-rfq]');return await form.evaluate(e=>!e.checkValidity()&&[...e.querySelectorAll('[required]')].some(f=>!f.validity.valid))});
  }
  if(route==='suppliers'&&[390,1440].includes(width))await ctrl(label,'supplier-location',async()=>await page.locator('[name=country]').count()===1&&await page.locator('[name=location]').count()===1);
@@ -256,7 +256,7 @@ async function controls(page,label,url){
    if(new URL(await a.getAttribute('href'),current.href).href!==expected.href)return false;
    await Promise.all([page.waitForURL(expected.href,{timeout:12000}),a.click()]);
    const localeOK=await page.locator('html').getAttribute('lang')===target&&await page.locator('html').getAttribute('dir')===(['ar','fa'].includes(target)?'rtl':'ltr');
-   return localeOK&&(route!=='rfq'||(await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=country]').inputValue()==='India'&&await page.locator('[name=source]').inputValue()==='products/wheat-3'));
+   return localeOK&&(route!=='rfq'||(await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=market_context]').inputValue()==='india'&&await page.locator('[name=country]').inputValue()===''&&await page.locator('[name=destination]').inputValue()===''&&await page.locator('[data-rfq-market-context]').isVisible()&&await page.locator('[name=source]').inputValue()==='products/wheat-3'));
   });
  }
 }

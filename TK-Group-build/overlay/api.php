@@ -15,6 +15,14 @@ try {
     if($kind==='buyer')$required[]='destination';else $required[]='location';
     $keys=['name','company','country','email','phone','whatsapp','product','volume','requirements','packaging','transport','incoterms','destination','delivery_date','message','crop','price','vat','location','cleaning','rail'];
     $payload=[];foreach($keys as $key)$payload[$key]=tk_post($key,in_array($key,['message','requirements'],true)?12000:960);
+    // Optional, stable market context is commercial interest only. Keeping
+    // absent context out of the payload preserves existing clients' exact
+    // request fingerprint and existing SQLite JSON schema.
+    $market=tk_post('market_context',40);
+    if($market!==''){
+        if($kind!=='buyer'||!preg_match('/^[a-z0-9-]+$/D',$market)||!tk_page($language,'markets/'.$market))throw new InvalidArgumentException('market_context');
+        $payload['market_context']=$market;
+    }
     foreach($required as $key)if($payload[$key]==='')throw new InvalidArgumentException('required');
     if(!filter_var($payload['email'],FILTER_VALIDATE_EMAIL)||strlen($payload['email'])>254)throw new InvalidArgumentException('email');
     if(!in_array($payload['product'],TK_PRODUCTS,true)||!preg_match('/^\d{1,7}(?:\.\d{1,2})?$/D',$payload['volume'])||(float)$payload['volume']<=0||(float)$payload['volume']>1000000)throw new InvalidArgumentException('product_volume');
@@ -58,5 +66,5 @@ try {
     }
     $db->commit();$filepath=null;
     tk_json(['ok'=>true,'reference'=>$ref],201);
-} catch(InvalidArgumentException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);$code=$e->getMessage();if(!in_array($code,['kind','required','email','product_volume','transport','incoterms','incoterms_transport','date','option','packaging','attachment','attachment_type','invalid_field'],true))$code='validation';tk_json(['ok'=>false,'code'=>$code],422);}
+} catch(InvalidArgumentException $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);$code=$e->getMessage();if(!in_array($code,['kind','required','email','product_volume','transport','incoterms','incoterms_transport','date','option','packaging','attachment','attachment_type','invalid_field','market_context'],true))$code='validation';tk_json(['ok'=>false,'code'=>$code],422);}
 catch(Throwable $e){if(isset($db)&&$db->inTransaction())$db->rollBack();if($filepath&&is_file($filepath))@unlink($filepath);tk_log($e);tk_json(['ok'=>false,'code'=>'unavailable'],503);}

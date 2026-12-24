@@ -40,25 +40,110 @@ if([localeRoot,localeRoot+'index.html','/TK-Group'].includes(location.pathname)&
 }
 const search=q('#product-search');if(search){search.addEventListener('input',()=>{let term=search.value.trim().toLocaleLowerCase(),n=0;qa('[data-product-card]').forEach(el=>{let found=(q('h3',el)?.textContent+' '+(q('.card-index',el)?.textContent||'')).toLocaleLowerCase().includes(term);el.hidden=!found;if(found)n++});q('#no-results').hidden=n!==0})}
 const map=q('.mapbox');if(map){let btns=qa('[data-route]',map),lines=qa('.route',map);const activate=b=>{const id=b.dataset.route;btns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.route===id)));lines.forEach(x=>x.classList.toggle('active',x.dataset.target===id));q('.mapdetail',map).textContent=b.dataset.detail;qa('[data-map-route]',map).forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.mapRoute===id)))};btns.forEach(b=>b.addEventListener('click',()=>activate(b)));if(btns[0])activate(btns[0]);qa('[data-map-route]',map).forEach(c=>{const fn=()=>{const b=btns.find(x=>x.dataset.route===c.dataset.mapRoute);if(b)activate(b)};c.addEventListener('click',fn);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})})}
-qa('form[data-rfq]').forEach(form=>{let params=new URLSearchParams(location.search);let product=q('[name=product]',form);if(product&&params.has('product')&&Array.from(product.options).some(o=>o.value===params.get('product')))product.value=params.get('product');let country=q('[name=country]',form);if(country&&params.has('market'))country.value=params.get('market').slice(0,80);q('[name=source]',form).value=(params.get('source')||location.pathname).slice(0,300);let type=q('[name=transport]',form),inc=q('[name=incoterms]',form);if(type&&inc){let update=()=>{let marine=type.value==='ship';Array.from(inc.options).forEach(o=>{if(['FOB','CFR','CIF'].includes(o.value))o.disabled=!marine});if(inc.selectedOptions[0]?.disabled)inc.value=''};type.addEventListener('change',update);update()}form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity()||form.dataset.submitting==='true')return;form.dataset.submitting='true';let button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;msg.textContent='';msg.className='status-msg';try{const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'}});const data=await res.json();if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');msg.classList.add('success');msg.textContent=form.dataset.success+' ';const reference=document.createElement('bdi');reference.dir='ltr';reference.textContent=String(data.reference||'');msg.append(reference);let source=q('[name=source]',form).value;form.reset();q('[name=source]',form).value=source;if(type)type.dispatchEvent(new Event('change'));msg.focus()}catch(err){msg.classList.add('error');let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}msg.textContent=Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error;msg.focus()}finally{button.disabled=false;delete form.dataset.submitting}})});
+// Canonical market context is a visitor's commercial interest, never their
+// company country or a confirmed destination. All labels come from the page's
+// generated locale map; the server independently validates the stable ID.
+const rfqMarketLabels=(()=>{try{const x=JSON.parse(document.body.dataset.rfqMarkets||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}})();
+const rfqMarketAliases=(()=>{try{const x=JSON.parse(document.body.dataset.rfqMarketAliases||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}})();
+const validRfqMarket=id=>typeof id==='string'&&/^[a-z0-9-]+$/.test(id)&&Object.hasOwn(rfqMarketLabels,id)&&typeof rfqMarketLabels[id]==='string';
+const marketParams=new URLSearchParams(location.search);
+const relativeCataloguePath=path=>{const m=path.match(/^\/TK-Group\/(?:en|ru|fa|hi|id|vi|ar)\/(.*)$/);return m?m[1].replace(/\/$/,''):''};
+function marketFromLegacy(value){
+ if(typeof value!=='string')return '';
+ const normalized=value.trim().normalize('NFKC').toLowerCase();
+ if(validRfqMarket(normalized))return normalized;
+ if(Object.hasOwn(rfqMarketAliases,normalized)&&validRfqMarket(rfqMarketAliases[normalized]))return rfqMarketAliases[normalized];
+ const matches=Object.keys(rfqMarketLabels).filter(id=>validRfqMarket(id)&&rfqMarketLabels[id].trim().normalize('NFKC').toLowerCase()===normalized);
+ return matches.length===1?matches[0]:'';
+}
+const routeMarketId=relativeCataloguePath(location.pathname).match(/^markets\/([a-z0-9-]+)$/)?.[1]||'';
+const marketFromQuery=marketFromLegacy(marketParams.get('market'));
+const activeRfqMarket=validRfqMarket(routeMarketId)?routeMarketId:marketFromQuery;
+if(validRfqMarket(activeRfqMarket)){
+ qa('a[href]').forEach(a=>{
+  try{
+   const dest=new URL(a.href,location.href);if(dest.origin!==location.origin)return;
+   const relative=relativeCataloguePath(dest.pathname);
+   const isCatalogue=/^products(?:\/[a-z0-9-]+)?$/.test(relative)||['grains','pulses','spices','oilseeds','vegetable-oils'].includes(relative);
+   if(relative==='rfq'||isCatalogue||a.hasAttribute('data-lang')){
+    dest.searchParams.set('market',activeRfqMarket);
+    if(!dest.searchParams.has('source')&&(isCatalogue||relative==='rfq'||validRfqMarket(routeMarketId)))dest.searchParams.set('source','markets/'+activeRfqMarket);
+    a.href=dest.href;
+   }
+  }catch{}
+ });
+}
+qa('form[data-rfq]').forEach(form=>{
+ const params=new URLSearchParams(location.search);
+ const product=q('[name=product]',form);
+ if(product&&params.has('product')&&Array.from(product.options).some(o=>o.value===params.get('product')))product.value=params.get('product');
+ const initialProduct=product?.value||'';
+ const source=q('[name=source]',form);
+ source.value=(params.get('source')||location.pathname).slice(0,300);
+ const market=q('[name=market_context]',form),marketBox=q('[data-rfq-market-context]',form),marketLabel=q('[data-rfq-market-label]',form);
+ function setMarket(id){
+  if(!market||!marketBox||!marketLabel)return;
+  const selected=validRfqMarket(id)?id:'';
+  market.value=selected;marketLabel.textContent=selected?rfqMarketLabels[selected]:'';marketBox.hidden=!selected;
+ }
+ if(market){setMarket(activeRfqMarket||market.value);q('[data-rfq-market-clear]',form)?.addEventListener('click',()=>{setMarket('');product?.focus()})}
+ const type=q('[name=transport]',form),inc=q('[name=incoterms]',form);
+ if(type&&inc){
+  const update=()=>{const marine=type.value==='ship';Array.from(inc.options).forEach(o=>{if(['FOB','CFR','CIF'].includes(o.value))o.disabled=!marine});if(inc.selectedOptions[0]?.disabled)inc.value=''};
+  type.addEventListener('change',update);update();
+ }
+ // Native validation must be able to focus optional inputs if a visitor
+ // entered an invalid value and subsequently collapsed the details.
+ form.addEventListener('invalid',e=>{const details=e.target.closest('details[data-rfq-details]');if(details)details.open=true},true);
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!form.reportValidity()||form.dataset.submitting==='true')return;
+  form.dataset.submitting='true';
+  const button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;msg.textContent='';msg.className='status-msg';
+  try{
+   const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'}});
+   const data=await res.json();if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');
+   msg.classList.add('success');msg.textContent=form.dataset.success+' ';
+   const reference=document.createElement('bdi');reference.dir='ltr';reference.textContent=String(data.reference||'');msg.append(reference);
+   const originalSource=source.value,originalMarket=market?.value||'';
+   form.reset();source.value=originalSource;if(product)product.value=initialProduct;setMarket(originalMarket);
+   if(type)type.dispatchEvent(new Event('change'));
+   const optional=q('details[data-rfq-details]',form);if(optional)optional.open=false;
+   msg.focus();
+  }catch(err){
+   msg.classList.add('error');let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}
+   msg.textContent=Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error;msg.focus();
+  }finally{button.disabled=false;delete form.dataset.submitting}
+ });
+});
+// Static-host compatibility only: the PHP renderer and JSON endpoint produce
+// the same validated patch plan. A server-hydrated page skips this request.
+// Explicit slot ownership replaces all generic selectors / raw CMS HTML.
 (function(){
+ if(document.documentElement.dataset.cmsRendered==='1')return;
  const path=location.pathname.replace(/^\/TK-Group\//,'').replace(/\/$/,'').split('/');
  const lang=document.documentElement.lang;if(path[0]===lang)path.shift();
  const page=path.join('/').replace(/index\.html$/,'').replace(/\/$/,'');
  if(!['ru','en','fa','hi','id','vi','ar'].includes(lang)||page==='admin.php')return;
  const mediaURL=v=>typeof v==='string'&&/^\/TK-Group\/media\.php\?id=[0-9a-f]{40}$/.test(v);
  fetch('/TK-Group/content.php?lang='+encodeURIComponent(lang)+'&page='+encodeURIComponent(page),{headers:{Accept:'application/json'},credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(r=>{
-  if(!r?.ok||!r.content)return;const c=r.content;
-  for(const [k,v] of Object.entries(c)){
-   if(typeof v!=='string'||!v)continue;
-   const node=k==='title'?q('main h1'):k==='description'?q('.pagehead p,.hero p'):k.startsWith('spec_')?qa('.specrow span+span')[Number(k.slice(5))]:k==='route_note'?q('[data-cms-route-note]'):null;
-   if(node){node.textContent=v;node.hidden=false}
+  if(!r?.ok||!Array.isArray(r.patches))return;
+  for(const p of r.patches){
+   if(!p||typeof p.slot!=='string')continue;
+   const k=p.slot,v=p.text;
+   if((['title','description','route_note'].includes(k)||/^spec_(?:[0-9]|1[0-3])$/.test(k))&&typeof v==='string'&&v){
+    const node=q('[data-cms-field="'+k+'"]');if(node){node.textContent=v;if(k==='route_note')node.hidden=false}continue;
+   }
+   if(k==='seo_title'&&typeof v==='string'&&v){document.title=v;q('meta[property="og:title"]')?.setAttribute('content',v);continue}
+   if(k==='seo_description'&&typeof v==='string'&&v){q('meta[name="description"]')?.setAttribute('content',v);q('meta[property="og:description"]')?.setAttribute('content',v);continue}
+   if(k==='photo'){
+    const photo=q('img[data-cms-field="photo"]');
+    if(photo){if(mediaURL(p.src)){photo.removeAttribute('srcset');photo.removeAttribute('sizes');photo.src=p.src}if(typeof p.alt==='string'&&p.alt.trim())photo.alt=p.alt}
+    continue;
+   }
+   if(k==='document'&&mediaURL(p.href)){
+    const doc=q('[data-cms-field="document"]');if(doc){const a=q('a',doc);if(a){a.href=p.href;if(typeof v==='string'&&v.trim())a.textContent=v;doc.hidden=false}}
+   }
   }
-  if(typeof c.seo_title==='string'&&c.seo_title){document.title=c.seo_title;q('meta[property="og:title"]')?.setAttribute('content',c.seo_title)}
-  if(typeof c.seo_description==='string'&&c.seo_description){q('meta[name="description"]')?.setAttribute('content',c.seo_description);q('meta[property="og:description"]')?.setAttribute('content',c.seo_description)}
-  const photo=q('main img.productimage');
-  if(photo){if(mediaURL(c.photo)){photo.removeAttribute('srcset');photo.removeAttribute('sizes');photo.src=c.photo}if(typeof c.photo_alt==='string'&&c.photo_alt.trim())photo.alt=c.photo_alt}
-  const doc=q('[data-cms-document]');if(doc&&mediaURL(c.document)){const a=q('a',doc);a.href=c.document;if(typeof c.document_label==='string'&&c.document_label.trim())a.textContent=c.document_label;doc.hidden=false}
  }).catch(()=>{});
 })();
 

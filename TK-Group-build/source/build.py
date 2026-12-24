@@ -1,5 +1,7 @@
 from content import *
+from rfq import fields,market_aliases
 from quality import *
+from commercial import commercial
 from release import RELEASE
 from land import LAND_PATH
 from pathlib import Path
@@ -43,7 +45,8 @@ def img(key,alt,cls='',lazy=True):
  sizes='(max-width: 575px) 100vw, (max-width: 1060px) 55vw, 45vw'
  if cls=='productimage':sizes='(max-width: 760px) 100vw, 50vw'
  srcset=' srcset="'+', '.join(items)+'" sizes="'+sizes+'"' if items else ''
- return f'<img src="{BASE}assets/img/{key}.webp"{intrinsic}{srcset} alt="{h(alt)}" class="{cls}" {"loading=lazy" if lazy else "fetchpriority=high"} decoding="async">'
+ cms=' data-cms-field="photo"' if cls=='productimage' else ''
+ return f'<img src="{BASE}assets/img/{key}.webp"{intrinsic}{srcset} alt="{h(alt)}" class="{cls}"{cms} {"loading=lazy" if lazy else "fetchpriority=high"} decoding="async">'
 
 def button(l,path,txt,extra='',kind=''):
  return f'<a class="button {kind}" href="{h(link(l,path)+extra)}">{h(txt)}</a>'
@@ -52,9 +55,9 @@ def brand(l,dark=False):
  variant='dark' if dark else 'light'
  return f'<a class="brand" href="{link(l)}"><img src="{BASE}assets/brand-{variant}.svg" width="151" height="78" alt="TK GROUP EXPORT"></a>'
 def sec(t,inner,cls='',title=None,lead=None):return f'<section class="section {cls}"><div class="wrap">'+(f'<div class="section-head"><div><h2>{h(title)}</h2></div>'+(f'<p class="muted">{h(lead)}</p>' if lead else '')+'</div>' if title else '')+inner+'</div></section>'
-def card(l,title,path,photo='',description='',tag='',product=False):
+def card(l,title,path,photo='',description='',tag='',product=False,extra=''):
  media=img(photo,title+' — '+description if product and description else title)
- return f'<a class="card" href="{link(l,path)}"'+(' data-product-card' if product else '')+'>'+(f'<div class="media">{media}</div>' if media else '')+f'<div class="body">{f"<span class=card-index>{h(tag)}</span>" if tag else ""}<h3>{h(title)}</h3>{f"<p>{h(description)}</p>" if description else ""}<span class="cardlink">{h(locale(l)["learn"])}</span></div></a>'
+ return f'<a class="card" href="{h(link(l,path)+extra)}"'+(' data-product-card' if product else '')+'>'+(f'<div class="media">{media}</div>' if media else '')+f'<div class="body">{f"<span class=card-index>{h(tag)}</span>" if tag else ""}<h3>{h(title)}</h3>{f"<p>{h(description)}</p>" if description else ""}<span class="cardlink">{h(locale(l)["learn"])}</span></div></a>'
 def cards(c,cls=''):return '<div class="grid '+cls+'">'+''.join(c)+'</div>'
 def pills(x):return '<div class="pills">'+''.join(f'<span class="pill">{h(i)}</span>' for i in x)+'</div>'
 def listitems(x):return '<ul class="plainlist">'+''.join(f'<li>{h(i)}</li>' for i in x)+'</ul>'
@@ -62,11 +65,13 @@ def quote_context(l,t,path=''):
  if path.startswith('products/') and path.split('/')[1] in PRODS:
   return '?'+U.urlencode({'product':path.split('/')[1],'source':path})
  if path.startswith('markets/') and path.split('/')[1] in MARKETS:
-  return '?'+U.urlencode({'market':t['markets_list'][path.split('/')[1]],'source':path})
+  return '?'+U.urlencode({'market':path.split('/')[1],'source':path})
  return ''
 def cta(l,t,path=''):return '<div class="cta"><div><h2>'+h(t['quote'])+'</h2><p>'+h(t['buyer_intro'])+'</p></div><div class="hero-btns">'+button(l,'rfq',t['quote'],quote_context(l,t,path),kind='gold')+wa(t)+'</div></div>'
-def head(l,t,title,desc='',parent=''):
- return f'<section class="pagehead"><div class="wrap"><div class="breadcrumbs"><a href="{link(l)}">{h(t["pages"]["home"])}</a><span aria-hidden="true" class="crumb-separator">/</span>'+ (f'<a href="{link(l,parent)}">{h(t["pages"][parent])}</a><span aria-hidden="true" class="crumb-separator">/</span>' if parent else '')+f'<span>{h(title)}</span></div><h1>{h(title)}</h1><p>{h(desc or t["note"])}</p></div></section>'
+def head(l,t,title,desc='',parent='',variant='compact',action=''):
+ crumbs=f'<a href="{link(l)}">{h(t["pages"]["home"])}</a><span aria-hidden="true" class="crumb-separator">/</span>'
+ if parent:crumbs+=f'<a href="{link(l,parent)}">{h(t["pages"][parent])}</a><span aria-hidden="true" class="crumb-separator">/</span>'
+ return f'<section class="pagehead {variant}"><div class="wrap"><div class="breadcrumbs">{crumbs}<span>{h(title)}</span></div><h1 data-cms-field="title">{h(title)}</h1><p data-cms-field="description">{h(desc or t["note"])}</p>{action}</div></section>'
 def language_switcher(l,t,path):
  label=t['language']
  name=LANGS[l]
@@ -74,17 +79,17 @@ def language_switcher(l,t,path):
  short={'id':'Indonesia'}.get(l,name)
  globe='<svg class="language-globe" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>'
  links=''.join(f'<a href="{link(a,path)}" data-lang="{a}" lang="{a}" dir="auto"'+(' aria-current="page"' if a==l else '')+f'><bdi>{h(n)}</bdi></a>' for a,n in LANGS.items())
- return f'<details class="lang"><summary aria-label="{h(label+": "+name)}">{globe}<span class="language-copy"><span class="language-label">{h(label)}</span><bdi class="language-name" lang="{l}">{h(name)}</bdi><bdi class="language-short" lang="{l}">{h(short)}</bdi></span><span aria-hidden="true" class="chevron"></span></summary><div class="lang-list"><div class="language-list-heading"><span>{h(label)}</span><span class="language-count">{len(LANGS)}</span></div>{links}</div></details>'
+ return f'<details class="lang"><summary>{globe}<span class="language-copy"><span class="language-label">{h(label)}</span><bdi class="language-name" lang="{l}">{h(name)}</bdi><bdi class="language-short" lang="{l}">{h(short)}</bdi></span><span aria-hidden="true" class="chevron"></span></summary><div class="lang-list"><div class="language-list-heading"><span>{h(label)}</span><span class="language-count">{len(LANGS)}</span></div>{links}</div></details>'
 def nav(l,t,path):
  p=t['pages'];navkeys=['products','logistics','markets','quality','suppliers','contacts']
  return f'<div class="topbar"><div class="wrap"><span class="tag">{h(t["tagline"])}</span><div class="contactline"><a dir="ltr" href="{TEL}">{PHONE}</a><a href="{WA}" target="_blank" rel="noopener noreferrer">{h(t["whatsapp"])}</a></div></div></div><header class="header"><div class="wrap">{brand(l)}<nav class="nav" id="main-nav" aria-label="{h(t["menu"])}">'+''.join(f'<a href="{link(l,k)}"'+(' aria-current="page"' if path==k else '')+f'>{h(p[k])}</a>' for k in navkeys)+f'<a class="nav-quote" href="{h(link(l,"rfq")+quote_context(l,t,path))}">{h(t["quote"])}</a></nav><div class="actions">{language_switcher(l,t,path)}{button(l,"rfq",t["quote"],quote_context(l,t,path))}<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="{h(t["menu"])}"><svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div></header>'
 def footer(l,t,path=""):
  p=t['pages']; groups=[['about','presence','markets','quality'],list(CATS),['logistics','packaging','buyers','suppliers','rfq','contacts']]
  x=f'<footer class="footer"><div class="wrap"><div class="footgrid"><div>{brand(l,True)}<p class="muted">{h(t["tagline"])}</p><div class="footcontact"><a href="{TEL}" dir="ltr">{PHONE}</a><a href="{WA}" target="_blank" rel="noopener noreferrer">{h(t["whatsapp"])}</a></div></div>'
- for title,g in zip([p['about'],p['products'],p['logistics']],groups):x+=f'<div><h3>{h(title)}</h3><ul>'+''.join(f'<li><a href="{h(link(l,k)+(quote_context(l,t,path) if k=="rfq" else ""))}">{h(p[k])}</a></li>' for k in g)+'</ul></div>'
+ for title,g in zip([p['about'],p['products'],p['logistics']],groups):x+=f'<div><h2 class="footer-heading">{h(title)}</h2><ul>'+''.join(f'<li><a href="{h(link(l,k)+(quote_context(l,t,path) if k=="rfq" else ""))}">{h(p[k])}</a></li>' for k in g)+'</ul></div>'
  return x+f'</div><div class="footbottom"><span>© 2026 {h(t.get("commercial_brand","TK GROUP"))}</span><a href="{link(l,"privacy")}">{h(p["privacy"])}</a><a href="{link(l,"credits")}">{h(p["credits"])}</a><a lang="en" dir="ltr" href="https://db-ip.com/">IP Geolocation by DB-IP.com</a></div></div></footer><a class="floatwa" href="{WA}" target="_blank" rel="noopener noreferrer" aria-label="{h(t["whatsapp"])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-12 7l-5 1 1.5-5a8 8 0 1 1 15.5-3z"/><path d="M8 8c-1 3 3 7 6 7l2-1"/></svg><span>{h(t["whatsapp"])}</span></a>'
 def gridcat(l,t):return cards([card(l,t['pages'][k],k,['wheat-kernel','chickpeas','coriander','flax','sunflower-oil-type'][i]) for i,k in enumerate(CATS)],'five')
-def gridprod(l,t,prods):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),description=product_photo_note(l,k) if k in GENERIC_PHOTOS else '',tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True) for k in prods])
+def gridprod(l,t,prods,cls='',extra=''):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),description=product_photo_note(l,k) if k in GENERIC_PHOTOS else '',tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True,extra=extra) for k in prods],cls)
 def gridmethods(l,t):return cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[i] if k!='ship' else 'ship',DESC[l][i+1]) for i,k in enumerate(METHODS)],'methods four')
 def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=MARKET_CHECKS[l][MARKETS.index(m)]) for m in MARKETS],'four')
 def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['potential']) for i,r in enumerate(REGIONS)],'four')
@@ -108,24 +113,8 @@ def mapview(l,t):
 def steps(l,t):
  photos=['hero','lab','cleaning','preparation','fibc','container','', 'ship','']
  return '<div class="processgrid">'+''.join(f'<details class="step">{img(photos[i],n) if photos[i] else ""}<summary><span class="num">{i+1}</span>{h(n)}</summary><p>{h((DESC[l][0],t["spec"],DESC[l][11],DESC[l][11],t["pack"],t["transport"],DESC[l][9],t["routing"],t["buyer_intro"])[i])}</p></details>' for i,n in enumerate(t['process_list']))+'</div>'
-def fields(l,t,supplier=False):
- def f(name,label,typ='text',req=False,opts=None,full=False):
-  cls='field'+(' full' if full else '');attrs=f'name="{name}" id="{name}"'+(' required' if req else '')
-  if opts:
-   inp=f'<select {attrs}><option value="">{h(t["select"])}</option>'+''.join(f'<option value="{h(v)}">{h(n)}</option>' for v,n in opts)+ '</select>'
-  elif typ=='textarea':inp=f'<textarea {attrs} maxlength="3000"></textarea>'
-  elif typ=='file':inp=f'<input type="file" {attrs} accept="application/pdf,.pdf">'
-  else:inp=f'<input type="{typ}" {attrs} '+(' min="0.01" max="1000000" step="0.01"' if typ=='number' else ' maxlength="240"' if typ in ('text','email','tel') else '')+'>'
-  helptext=f'<p class="field-help" id="{name}-help">{h(t.get('terms_transport_hint',''))}</p>' if name=='incoterms' and t.get('terms_transport_hint') else ''
-  if helptext:inp=inp.replace(f'id="{name}"',f'id="{name}" aria-describedby="{name}-help"')
-  return f'<div class="{cls}"><label for="{name}">{h(label)}{" *" if req else ""}</label>{inp}{helptext}</div>'
- opts=list(t['products'].items());pack=list(zip(['bag25','bag50','fibc','pallet','bulk','bottle5','custom'],t['packs']))
- out=[f('company',t['company'],req=True),f('name',t['name'],req=True),f('country',t['country'],req=True),f('email',t['email'],'email',True),f('phone',t['phone'],'tel'),f('whatsapp',t['whatsapp'],'tel'),f('product',t['pages']['products'],opts=opts,req=True),f('volume',t['volume'],'number',True),f('requirements',t['requirements'],'textarea',full=True)]
- if supplier:out += [f('crop',t['crop']),f('price',t['price']),f('vat',t['vat'],opts=[('yes',t['yes']),('no',t['no'])]),f('location',t['location'],req=True),f('cleaning',t['cleaning'],opts=[('yes',t['yes']),('no',t['no'])]),f('rail',t['rail'],opts=[('yes',t['yes']),('no',t['no'])])]
- else:out += [f('packaging',t['pack'],opts=pack),f('transport',t['transport'],opts=list(t['methods'].items())),f('incoterms',t['incoterms'],opts=[(k,k) for k in ['EXW','FCA','FOB','CFR','CIF','CPT','CIP','DAP']]),f('destination',t['port'],req=True),f('delivery_date',t['date'],'date')]
- out +=[f('message',t['message'],'textarea',full=True),f('attachment',t['attachment'],'file',full=True)]
- return f'<form class="form-grid" data-rfq data-success="{h(t["success"])}" data-error="{h(t["error"])}" data-errors="{h(json.dumps(t.get('form_errors',{}),ensure_ascii=False))}" action="{BASE}api.php" method="post" enctype="multipart/form-data"><input type="hidden" name="kind" value="{"supplier" if supplier else "buyer"}"><input type="hidden" name="language" value="{l}"><input type="hidden" name="source" value=""><div class="honey" aria-hidden="true"><label>{h(t["select"])}<input name="website" tabindex="-1" autocomplete="off"></label></div>'+''.join(out)+f'<div class="full"><label class="consent"><input type="checkbox" name="consent" value="1" required><span>{h(t["consent"])} <a href="{link(l,"privacy")}" style="text-decoration:underline">{h(t["privacy"])}</a></span></label></div><div class="full"><button class="button" type="submit">{h(t["submit"])}</button><p class="status-msg" role="status" tabindex="-1" aria-live="polite"></p><p class="small muted">{h(t.get("form_privacy_note",t["note"]))}</p></div></form>'
-def formsec(l,t,supplier=False,standalone=False):return sec(t,'<div class="box formbox">'+fields(l,t,supplier)+'</div>',title=None if standalone else t['suppliers'] if supplier else t['request'],lead=None if standalone else t['supplier_intro'] if supplier else t['buyer_intro'])
+def formsec(l,t,supplier=False,standalone=False,market=''):
+ return sec(t,'<div class="box formbox">'+fields(l,t,supplier,market)+'</div>',title=None if standalone else t['suppliers'] if supplier else t['request'],lead=None if standalone else t['supplier_intro'] if supplier else t['buyer_intro'])
 def product_methods(k):
  if k=='bottled-sunflower-oil':return ['container','wagon','truck']
  if 'sunflower-oil' in k:return ['container','wagon','truck','ship']
@@ -155,28 +144,60 @@ def seo_desc(l,t,path,title):
  return title+' · '+specific[path]
 def spec_value(l,t,k,i):
  return TARGETS[k][i] if i in TARGETS.get(k,{}) else t['confirm']
-def specs(l,t,k):
- ix=SPEC_INDEX[k]
- return '<div class="specs">'+''.join(f'<div class="specrow"><span>{h(t["specs"][i])}</span><span>{h(spec_value(l,t,k,i))}</span></div>' for i in ix)+'</div>'
+def specs(l,t,k,c):
+ rows=c.get('product_specs',{}).get(k,[])
+ if not rows:
+  rows=[{'label':t['specs'][i],'unit':'','target':TARGETS.get(k,{}).get(i,'')} for i in SPEC_INDEX[k]]
+ out=[]
+ for index,item in enumerate(rows):
+  unit=f'<small class="spec-unit">{h(item["unit"])}</small>' if item.get('unit') else ''
+  target=item.get('target') or c.get('spec_pending',t['confirm'])
+  out.append(f'<div class="specrow" data-spec-id="{h(item.get('id',''))}"><span>{h(item["label"])}{unit}</span><span data-cms-field="spec_{index}">{h(target)}</span></div>')
+ return '<div class="specs">'+''.join(out)+'</div>'
+def brief_cards(c,facts=False):
+ entries=c.get('brief_facts',c['offer_steps']) if facts else c['offer_steps']
+ return '<div class="brief-grid">'+''.join(f'<article class="brief-card"><h3>{h(title)}</h3><p>{h(description)}</p></article>' for title,description in entries)+'</div>'
+def profile_button(l,c):
+ lang='ru' if l=='ru' else 'en'
+ return f'<a class="button outline" href="{BASE}assets/docs/company-profile-{lang}.pdf">{h(c.get("company_pdf_cta",c["company_profile_cta"]).removesuffix(" (PDF)"))} (PDF, {h(LANGS[lang])})</a>'
+def company_identity(l,c):
+ address_lang=c['company_registered_address_lang']
+ address_dir='rtl' if address_lang in ('ar','fa') else 'ltr'
+ website=c.get('company_website_url',ORIGIN+'/tk-group/')
+ website_display=c.get('company_website_display',website.removeprefix('https://').rstrip('/'))
+ return f'<div class="company-identity"><h2>{h(c["company_legal_title"])}</h2><dl><div><dt>{h(c.get("company_name_label",c["company_legal_title"]))}</dt><dd><bdi lang="ru" dir="ltr">{h(c.get("company_legal_name","ООО «ТК ГРУПП»"))}</bdi></dd></div><div><dt>{h(c["company_tax_id_label"])}</dt><dd><bdi dir="ltr">{h(c["company_tax_id"])}</bdi></dd></div><div><dt>{h(c["company_registration_id_label"])}</dt><dd><bdi dir="ltr">{h(c["company_registration_id"])}</bdi></dd></div><div class="registered-address"><dt>{h(c["company_registered_address_label"])}</dt><dd lang="{h(address_lang)}" dir="{address_dir}">{h(c["company_registered_address"])}</dd></div><div class="registered-address"><dt>{h(c.get("company_website_label",locale(l)["source"]))}</dt><dd><a href="{h(website)}" dir="ltr">{h(website_display)}</a></dd></div></dl><a class="registry-link" href="{h(c["company_registry_url"])}">{h(c["company_registry_link"])}</a></div>'
+def company_brief(l,t,c):
+ return f'<div class="company-brief"><div><bdi lang="ru" dir="ltr">{h(c.get("company_legal_name","ООО «ТК ГРУПП»"))}</bdi><span>{h(c["company_tax_id_label"])} <bdi dir="ltr">{h(c["company_tax_id"])}</bdi></span><span>{h(c["company_registration_id_label"])} <bdi dir="ltr">{h(c["company_registration_id"])}</bdi></span></div><a href="{link(l,"contacts")}">{h(c["company_legal_title"])}</a></div>'
+def quality_brief(l,t,c,profile=False):
+ return '<div class="split trust-split"><div class="image">'+img('lab',t['quality'])+'</div><div><h2>'+h(c['trust_title'])+'</h2><p>'+h(c['trust_text'])+'</p>'+listitems(t['checks'][:4])+'<div class="hero-btns">'+button(l,'quality',t['pages']['quality'])+(profile_button(l,c) if profile else button(l,'about',t['pages']['about'],kind='outline'))+'</div></div></div>'
+def market_products(l,t,path,k,c):
+ selected=c['markets'][k]['products']
+ return gridprod(l,t,selected,'market-products','?'+U.urlencode({'market':k,'source':path}))
 def cms_slots(t,route=False):
- return ('<p data-cms-route-note hidden></p>' if route else '')+f'<p data-cms-document hidden><a class="button" href="#main">{h(t["docs"])} (PDF)</a></p>'
+ return ('<p data-cms-route-note data-cms-field="route_note" hidden></p>' if route else '')+f'<p data-cms-document data-cms-field="document" hidden><a class="button" href="#main">{h(t["docs"])} (PDF)</a></p>'
 def page(l,t,path):
- p=t['pages'];d=DESC[l];title=p.get(path)
+ p=t['pages'];d=DESC[l];title=p.get(path);c=commercial(l)
  if not path:
-  hero=f'<section class="hero"><div class="wrap hero-layout"><div class="hero-copy"><h1>{h(t["tagline"])}</h1><p>{h(t["intro"])}</p><div class="hero-btns">{button(l,"rfq",t["quote"],kind="gold")}{button(l,"products",t["explore"],kind="light")}</div></div><figure class="hero-media">{img("hero",t["illustrative"],lazy=False)}<figcaption>{h(t["illustrative"])}</figcaption></figure></div></section><div class="hero-categories"><div class="wrap hero-foot">'+''.join(f'<a href="{link(l,k)}">{h(p[k])}</a>' for k in CATS)+'</div></div>'
-
-  return t['tagline'],hero+sec(t,gridcat(l,t),title=t['catalog'])+sec(t,gridmethods(l,t),cls='white',title=t['offer'],lead=t['note'])+sec(t,'<div class="split"><div class="image">'+img('fibc',t['pack'])+'</div><div><h2>'+h(t['pack'])+'</h2>'+pills(t['packs'])+button(l,'packaging',p['packaging'])+'</div></div>')+sec(t,regioncards(l,t),cls='white',title=t['presence'])+sec(t,mapview(l,t),cls='dark',title=t['potential'],lead=t['routing'])+sec(t,steps(l,t),title=t['process'])+sec(t,'<div class="split"><div class="image">'+img('lab',t['quality'])+'</div><div><h2>'+h(t['quality'])+'</h2>'+listitems(t['checks'][:6])+button(l,'quality',p['quality'])+'</div></div>',cls='white')+formsec(l,t)+sec(t,cta(l,t))
+  hero=f'<section class="hero commercial-hero"><div class="wrap hero-layout"><div class="hero-copy"><h1 data-cms-field="title">{h(c["hero_title"])}</h1><p data-cms-field="description">{h(c["hero_lead"])}</p><div class="hero-btns">{button(l,"rfq",t["quote"],kind="gold")}{button(l,"products",t["explore"],kind="light")}</div></div><figure class="hero-media">{img("hero",t["illustrative"],lazy=False)}<figcaption>{h(c["hero_caption"])}</figcaption></figure></div></section><div class="hero-categories"><div class="wrap hero-foot">'+''.join(f'<a href="{link(l,k)}">{h(p[k])}</a>' for k in CATS)+'</div></div>'
+  features=gridprod(l,t,['wheat-3','chickpeas','whole-coriander','bottled-sunflower-oil'],'featured-products')
+  logistics=cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[METHODS.index(k)],DESC[l][METHODS.index(k)+1]) for k in ('container','hopper','truck')],'logistics-pathways')
+  return t['tagline'],hero+sec(t,brief_cards(c,True)+company_brief(l,t,c),'brief-section',t['offer'])+sec(t,features+f'<div class="section-action">{button(l,"products",t["all_products"],kind="outline")}</div>','white',t['catalog'])+sec(t,quality_brief(l,t,c,True),'trust-section')+sec(t,logistics+f'<div class="section-action">{button(l,"logistics",p["logistics"],kind="outline")}</div>','white',p['logistics'])+sec(t,mapview(l,t)+f'<div class="section-action">{button(l,"markets",p["markets"],kind="light")}</div>','dark commercial-map',t['potential'],c['market_note'])+sec(t,cta(l,t),'closing-section')
  if path=='products':
-  s='<div class="searchbar"><label for="product-search" class="small">'+h(t['search'])+'</label><input id="product-search" type="search" placeholder="'+h(t['search'])+'"></div>'+gridprod(l,t,PRODS)+f'<div id="no-results" hidden>{h(t["no_results"])}</div>'
-  return p[path],head(l,t,p[path],t['intro'])+sec(t,gridcat(l,t),title=t['catalog'])+sec(t,s,'white',t['all_products'])
+  search='<div class="searchbar"><label for="product-search" class="small">'+h(t['search'])+'</label><input id="product-search" type="search" placeholder="'+h(t['search'])+'"></div>'
+  categories='<div class="catalog-categories">'+''.join(button(l,k,p[k],kind='outline') for k in CATS)+'</div>'
+  listing=gridprod(l,t,PRODS)+f'<div id="no-results" hidden>{h(t["no_results"])}</div>'
+  return p[path],head(l,t,p[path],t['intro'])+sec(t,search+categories+listing,'catalog-section white',t['all_products'])
  if path in CATS:return p[path],head(l,t,p[path],d[13],'products')+sec(t,gridprod(l,t,CATS[path]),title=t['all_products'])+sec(t,cta(l,t))
  if path.startswith('products/'):
-  k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title+' — '+product_photo_note(l,k) if k in GENERIC_PHOTOS else title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=product_packs(t,k)
-  note=f'<p class="muted small spec-note">{h(TARGET_LABEL[l])}</p>' if k in TARGETS else ''
-  content=f'<div><h2>{h(t["spec"])}</h2>{note}'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],quote_context(l,t,path))}{wa(t)}</div>'+('' if photo else f'<p class="photo-note">{h(NO_PHOTO[l])}</p>')+'</div>'
-  content=content[:-6]+cms_slots(t)+'</div>'
-  presentation=('<div class="split"><div>'+photo+f'<p class="photo-note">{h(product_photo_note(l,k))}</p></div>'+content+'</div>') if photo else '<div class="spec-focused">'+content+'</div>'
-  return title,head(l,t,title,t.get("product_intro",{}).get(k,t["confirm"]),'products')+sec(t,presentation)+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',p['packaging'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',p['logistics'])+'</div></div>',cls='white',title=t['details'])+sec(t,terms_view(l)+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t,path))
+  k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title+' — '+product_photo_note(l,k) if k in GENERIC_PHOTOS else title,'productimage',False)
+  product=c['products'][k];packs=product_packs(t,k)
+  context=quote_context(l,t,path)
+  primary='<div class="hero-btns page-actions">'+button(l,'rfq',t['quote'],context,kind='gold')+wa(t,'button light')+'</div>'
+  note=f'<p class="muted small spec-note">{h(c["spec_note"])}</p>'
+  content=f'<div><h2>{h(c["product_specs_title"])}</h2>{note}'+specs(l,t,k,c)+cms_slots(t)+'</div>'
+  presentation=('<div class="split product-presentation"><div>'+photo+f'<p class="photo-note">{h(product_photo_note(l,k))}</p></div>'+content+'</div>') if photo else '<div class="spec-focused">'+content+'</div>'
+  details='<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['quality'])+'</h3><p>'+h(product['quality'])+'</p>'+button(l,'quality',p['quality'],kind='outline')+'</div><div class="box"><h3>'+h(t['pack'])+'</h3><p>'+h(product['packing'])+'</p>'+pills(packs)+button(l,'packaging',p['packaging'],kind='outline')+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',p['logistics'],kind='outline')+'</div></div>'
+  return title,head(l,t,title,product['description'],'products',action=primary)+sec(t,presentation,'product-section')+sec(t,details,cls='white',title=t['details'])+sec(t,terms_view(l)+f'<p>{h(c["terms_note"])}</p>',title=t['delivery'])+sec(t,cta(l,t,path),'closing-section')
  if path=='logistics':return p[path],head(l,t,p[path],t['routing'])+sec(t,gridmethods(l,t),title=t['offer'])+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
  if path.startswith('logistics/'):
   k=path.split('/')[1];i=METHODS.index(k);title=t['methods'][k]; photo=img(M_PHOTOS[i] if k!='ship' else 'ship',title)
@@ -190,27 +211,34 @@ def page(l,t,path):
   return title,head(l,t,title,d[10],'presence')+sec(t,'<div class="split"><div class="image">'+img('hero',t['illustrative'])+'</div><div><h2>'+h(t['presence'])+'</h2><p>'+h(d[10])+'</p><p>'+h(t['no_claims'])+'</p><p>'+h(t.get('commercial_origin_note',''))+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,gridcat(l,t),title=t['catalog'])
  if path=='markets':return p[path],head(l,t,p[path],t.get("market_other_note",d[12]))+sec(t,marketcards(l,t),title=t['potential'])+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,cta(l,t))
  if path.startswith('markets/'):
-  k=path.split('/')[1];title=t['markets_list'][k];route=MARKET_ENDPOINT.get(k);route_name=DESTS[l].split('|')[route[1]] if route else ''; route_name += (' / '+DESTS[l].split('|')[8]) if k=='uzbekistan' else ''
-  return title,head(l,t,title,market_desc(l,t,k),'markets')+sec(t,'<div class="split"><div class="image">'+img('hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship',t['methods']['hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship'])+'</div><div><h2>'+h(t['potential'])+'</h2><p>'+h(route_name or t['port'])+'</p><p>'+h(MARKET_CHECKS[l][MARKETS.index(k)])+'</p><p>'+h(t['routing'])+'</p>'+cms_slots(t,True)+button(l,'rfq',t['quote'],quote_context(l,t,path))+'</div></div>')+sec(t,gridcat(l,t),cls='white',title=t['catalog'])+formsec(l,t)
+  k=path.split('/')[1];title=t['markets_list'][k];route=MARKET_ENDPOINT.get(k);route_name=DESTS[l].split('|')[route[1]] if route else '';route_name += (' / '+DESTS[l].split('|')[8]) if k=='uzbekistan' else ''
+  market=c['markets'][k]
+  primary='<div class="hero-btns page-actions">'+button(l,'rfq',t['quote'],quote_context(l,t,path),kind='gold')+'</div>'
+  freight='<div class="split"><div class="image">'+img('hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship',t['methods']['hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship'])+'</div><div><h2>'+h(c['buyer_checklist_title'])+'</h2>'+listitems(market['considerations'])+f'<p class="muted">{h(route_name or t["port"])}. {h(c["market_note"])}</p>'+cms_slots(t,True)+'</div></div>'
+  return title,head(l,t,title,market['intro'],'markets',action=primary)+sec(t,market_products(l,t,path,k,c),'white',c['market_products_title'])+sec(t,freight)+sec(t,cta(l,t,path),'closing-section')
  if path=='quality':return p[path],head(l,t,p[path],d[13])+sec(t,'<div class="split"><div class="image">'+img('lab',t['quality'])+'</div><div>'+listitems(t['checks'])+'</div></div>')+sec(t,listitems(t['documents'])+f'<p>{h(d[9])}</p>',cls='white',title=t['docs'])+sec(t,terms_view(l)+f'<p>{h(t["routing"])}</p>',title=t['incoterms'])+sec(t,cta(l,t))
  if path=='buyers':return p[path],head(l,t,p[path],t['buyer_intro'])+sec(t,gridcat(l,t),title=t['catalog'])+formsec(l,t)+sec(t,cta(l,t))
- if path=='suppliers':return p[path],head(l,t,p[path],t['supplier_intro'])+formsec(l,t,True,True)
- if path=='rfq':return p[path],head(l,t,p[path],t['buyer_intro'])+formsec(l,t,standalone=True)+sec(t,cta(l,t))
- if path=='contacts':return p[path],head(l,t,p[path],t['contact'])+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['phone'])+'</h3><p><a dir="ltr" href="'+TEL+'">'+PHONE+'</a></p><a class="button" href="'+TEL+'">'+h(t['manager'])+'</a></div><div class="box"><h3>'+h(t['whatsapp'])+'</h3><p dir="ltr">'+PHONE+'</p>'+wa(t)+'</div></div>',title=t['contact'])+formsec(l,t)
+ if path=='suppliers':return p[path],head(l,t,p[path],t['supplier_intro'],variant='utility')+formsec(l,t,True,True)
+ if path=='rfq':return p[path],head(l,t,p[path],t['buyer_intro'],variant='utility')+formsec(l,t,standalone=True)
+ if path=='contacts':
+  panel='<div class="contact-panel">'+company_identity(l,c)+'<div class="contact-actions"><h3>'+h(t['request'])+'</h3><a class="button" dir="ltr" href="'+TEL+'">'+PHONE+'</a>'+wa(t)+button(l,'rfq',t['quote'],kind='gold')+profile_button(l,c)+'</div></div>'
+  return p[path],head(l,t,p[path],t['buyer_intro'],variant='utility')+sec(t,panel,'contact-section')
  if path=='privacy':return p[path],head(l,t,p[path],t['privacy'])+sec(t,'<div class="box"><p>'+h(t['privacy_text'])+'</p><p>'+h(LOCALE_PRIVACY_NOTE[l])+'</p><p><a href="'+TEL+'" dir="ltr">'+PHONE+'</a></p></div>')
  if path=='credits':
   lst='<ul class="credits">'+''.join(f'<li>{h(k)} — {h(v.get("author",""))} · {h(v.get("license",""))} '+(f'<a href="{h(v["source"])}" target="_blank" rel="noopener noreferrer">{h(t["source"])}</a>' if v.get('source','').startswith('https://') else h(v.get('source','')))+ (f' · <a href="{h(v["license_url"])}">{h(v["license"])}</a>' if v.get('license_url') else '')+(f' · {h(v["modified"])}' if v.get('modified') else '')+'</li>' for k,v in CREDITS.items())+'</ul>'
   return p[path],head(l,t,p[path],t['illustrative'])+sec(t,lst)
- return p['about'],head(l,t,p['about'],t.get('commercial_brand',t['intro']))+sec(t,'<div class="split"><div class="image">'+img('hero',t['tagline'])+'</div><div><h2>'+h(t['tagline'])+'</h2><p>'+h(d[0])+'</p><p>'+h(t['note'])+'</p><p>'+h(t['no_claims'])+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
+ return p['about'],head(l,t,p['about'],t['commercial_brand'])+sec(t,quality_brief(l,t,c,True),'trust-section')+sec(t,company_identity(l,c),'identity-section white')+sec(t,brief_cards(c),'white',t['offer'])+sec(t,regioncards(l,t),title=t['presence'])+sec(t,steps(l,t),'white',t['process'])+sec(t,cta(l,t),'closing-section')
+
 def render(l,path):
  t=locale(l);title,body=page(l,t,path);canonical=ORIGIN+link(l,path); desc=seo_desc(l,t,path,title)
+ if 'data-cms-document' not in body:body+='<div class="wrap cms-doc-slot">'+cms_slots(t)+'</div>'
  og=ORIGIN+BASE+'assets/img/hero.webp'
  if path.startswith('products/') and path.split('/')[1] in PRODUCT_PHOTOS:og=ORIGIN+BASE+'assets/img/'+PRODUCT_PHOTOS[path.split('/')[1]]+'.webp'
  alternates=''.join(f'<link rel="alternate" hreflang="{x}" href="{ORIGIN+link(x,path)}">' for x in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{ORIGIN+link("en",path)}">'
  schema={'@context':'https://schema.org','@type':'Organization','name':'TK GROUP','url':ORIGIN+BASE,'telephone':'+79219163223'}
  robots='<meta name="robots" content="noindex,follow">' if path in LOW_VALUE else ''
  # schema JSON is data not executable; all input authored
- return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg?v={RELEASE}"><link rel="stylesheet" href="{BASE}assets/style.css?v={RELEASE}"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v={RELEASE}" defer></script></head><body><a class="skip" href="#main">{h(SKIP[l])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t,path)}</body></html>'
+ return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg?v={RELEASE}"><link rel="stylesheet" href="{BASE}assets/style.css?v={RELEASE}"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v={RELEASE}" defer></script></head><body data-rfq-market-aliases="{h(json.dumps(market_aliases(),ensure_ascii=False))}" data-rfq-markets="{h(json.dumps(t["markets_list"],ensure_ascii=False))}"><a class="skip" href="#main">{h(SKIP[l])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t,path)}</body></html>'
 def build():
  urls=[]
  for l in LANGS:

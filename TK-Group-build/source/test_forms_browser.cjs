@@ -37,6 +37,7 @@ async function run(){
        const status=f.locator('.status-msg'),submit=f.locator('[type=submit]');
        for(const [k,v] of Object.entries({company:'Browser QA only',name:'Local QA',country:'Test',email:'qa-'+lang+'-'+route+'@example.test',volume:'22',[route==='rfq'?'destination':'location']:'Test destination'}))await field(k).fill(v);
        await field('product').selectOption('wheat-3');await field('consent').check();
+       const optional=f.locator('details[data-rfq-details]');if(await optional.count()){await optional.locator('summary').click();passes(await optional.evaluate(e=>e.open),'optional RFQ detail did not open');}
        await field('attachment').setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
        const [invalid]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api.php')&&r.request().method()==='POST'),submit.click()]);
        const bad=await invalid.json();passes(invalid.status()===422&&!bad.ok,'invalid PDF accepted '+invalid.status());

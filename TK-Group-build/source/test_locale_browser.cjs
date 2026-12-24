@@ -18,18 +18,18 @@ const run=async()=>{
  try{
   const c=await browser.newContext({locale:'en-US',viewport:{width:1600,height:900}});
   const p=await c.newPage();const calls=watch(p);
-  await gotoLocale(p,trusted,'?product=wheat-3&market=India&source=%2Fqa&locale=ru#main');
+  await gotoLocale(p,trusted,'?product=wheat-3&market=india&source=%2Fqa&locale=ru#main');
   await pathIs(p,'fa/');let u=new URL(p.url());
-  pass(u.searchParams.get('product')==='wheat-3'&&u.searchParams.get('market')==='India'&&u.searchParams.get('source')==='/qa'&&!u.searchParams.has('locale')&&u.hash==='#main','trusted country wins, context/hash preserved');
+  pass(u.searchParams.get('product')==='wheat-3'&&u.searchParams.get('market')==='india'&&u.searchParams.get('source')==='/qa'&&!u.searchParams.has('locale')&&u.hash==='#main','trusted country wins, context/hash preserved');
   pass(calls()===1&&await p.evaluate(()=>localStorage.getItem('tkgroup_lang'))===null,'one country lookup, auto choice not stored');
   await menu(p,'ru');await pathIs(p,'ru/');u=new URL(p.url());
   pass(u.searchParams.get('product')==='wheat-3'&&u.hash==='#main'&&await p.evaluate(()=>localStorage.getItem('tkgroup_lang'))==='ru','manual language sets persistent preference + preserves context');
-  const before=calls();await gotoLocale(p,trusted,'?market=Iran#main');await pathIs(p,'ru/');
-  pass(calls()===before&&new URL(p.url()).searchParams.get('market')==='Iran','explicit preference bypasses country lookup');
-  await gotoLocale(p,trusted,'en/rfq/?product=wheat-3&market=India&source=%2Fqa#main');await pathIs(p,'en/rfq/');
+  const before=calls();await gotoLocale(p,trusted,'?market=iran#main');await pathIs(p,'ru/');
+  pass(calls()===before&&new URL(p.url()).searchParams.get('market')==='iran','explicit preference bypasses country lookup');
+  await gotoLocale(p,trusted,'en/rfq/?product=wheat-3&market=india&source=%2Fqa#main');await pathIs(p,'en/rfq/');
   pass(calls()===before&&await p.locator('[name=product]').inputValue()==='wheat-3','explicit language URL unchanged and RFQ preserved');
   await menu(p,'vi');await pathIs(p,'vi/rfq/');u=new URL(p.url());
-  pass(u.searchParams.get('market')==='India'&&u.searchParams.get('source')==='/qa'&&u.hash==='#main'&&await p.locator('[name=product]').inputValue()==='wheat-3','manual RFQ language switch keeps product market/source and hash');
+  pass(u.searchParams.get('market')==='india'&&u.searchParams.get('source')==='/qa'&&u.hash==='#main'&&await p.locator('[name=product]').inputValue()==='wheat-3'&&await p.locator('[name=market_context]').inputValue()==='india'&&await p.locator('[name=country]').inputValue()===''&&await p.locator('[name=destination]').inputValue()===''&&await p.locator('[data-rfq-market-context]').isVisible(),'manual RFQ language switch keeps product market/source and hash');
   await c.close();
   for(const [locale,expected] of [['mr-IN','hi'],['de-DE','en'],['ru-RU','ru'],['kk-KZ','ru'],['uz-UZ','ru']]){
    const cx=await browser.newContext({locale});const page=await cx.newPage();const requests=watch(page);

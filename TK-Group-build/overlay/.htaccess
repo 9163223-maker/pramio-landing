@@ -17,9 +17,10 @@ DirectoryIndex index.php index.html
   ExpiresByType application/javascript "access plus 1 day"
 </IfModule>
 
-# R005: only canonical catalogue HTML page requests use the CMS metadata renderer.
+# R007: canonical root and catalogue HTML use the same CMS renderer.
 # Other project directories and assets are never rewritten.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^(?:index\.html)?$ render.php [END]
   RewriteRule ^(?:en|ru|fa|hi|id|vi|ar)/(?:[a-z0-9-]+/)*(?:index\.html)?$ render.php [END]
 </IfModule>
