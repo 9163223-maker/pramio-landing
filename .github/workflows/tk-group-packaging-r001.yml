@@ -15,15 +15,15 @@ jobs:
         shell: bash
         run: |
           cd TK-Group-build
-          unzip -q TK-GROUP-EXPORT-R001-UNZIP-PUBLIC_HTML.zip
+          unzip -q TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
           python3 -m pip install --user lxml
           python3 source/test_static.py
           node --check TK-Group/assets/app.js
           bash source/smoke_php.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R001
-          path: TK-Group-build/TK-GROUP-EXPORT-R001-UNZIP-PUBLIC_HTML.zip
+          name: TK-GROUP-EXPORT-R001.1
+          path: TK-Group-build/TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
   browser-qa:
     runs-on: ubuntu-latest
     steps:
@@ -36,15 +36,16 @@ jobs:
       - name: Browser scenarios
         working-directory: TK-Group-build
         run: |
-          unzip -q TK-GROUP-EXPORT-R001-UNZIP-PUBLIC_HTML.zip
+          unzip -q TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
           export TK_PRIVATE_DIR="$(mktemp -d)"
           php -S 127.0.0.1:8765 -t . > /tmp/tk-group-http.log 2>&1 &
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/TK-Group/en/ >/dev/null && break; sleep .2; done
+          set -o pipefail
           node source/test_browser.cjs | tee browser-test.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TK-GROUP-R001-browser-QA
+          name: TK-GROUP-R001.1-browser-QA
           path: |
             TK-Group-build/qa/
             TK-Group-build/browser-test.json
