@@ -242,7 +242,7 @@ async function controls(page,label,url){
   await ctrl(label,'search-real-product',async()=>{const s=await page.locator('[data-product-card] h3').first().textContent();await page.locator('#product-search').fill(s);return await page.locator('[data-product-card]:visible').count()>=1&&await page.locator('[data-product-card]:visible').count()<17&&!await page.locator('#no-results').isVisible()});
  }
  if(route==='rfq'&&[390,1440].includes(width)){
-  await ctrl(label,'prefill-product-market',async()=>{await page.goto(url+'?product=wheat-3&market=India',{waitUntil:'domcontentloaded'});return await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=country]').inputValue()==='India'});
+  await ctrl(label,'prefill-product-market',async()=>{await page.goto(url+'?product=wheat-3&market=India&source=products%2Fwheat-3#main',{waitUntil:'domcontentloaded'});return await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=country]').inputValue()==='India'});
   await ctrl(label,'incoterms-marine-only',async()=>{const t=page.locator('[name=transport]'),i=page.locator('[name=incoterms]');await t.selectOption('ship');await i.selectOption('CIF');await t.selectOption('hopper');return await i.inputValue()===''&&await i.locator('option[value=CIF]').isDisabled()});
   await ctrl(label,'required-form-validation',async()=>{const form=page.locator('form[data-rfq]');return await form.evaluate(e=>!e.checkValidity()&&[...e.querySelectorAll('[required]')].some(f=>!f.validity.valid))});
  }
@@ -250,8 +250,13 @@ async function controls(page,label,url){
  // Cross-language path preservation, actual click and URL (no fake href check).
  if(['products/wheat-3','logistics/hopper','rfq'].includes(route)&&[390,1440].includes(width)){
   await ctrl(label,'language-navigation',async()=>{const target=lang==='en'?'ar':'en';await page.locator('.lang summary').click();const a=page.locator('.lang-list a[data-lang="'+target+'"]');
-   await Promise.all([page.waitForURL(base+target+'/'+route+'/',{timeout:12000}),a.click()]);
-   return await page.locator('html').getAttribute('lang')===target&&await page.locator('html').getAttribute('dir')===(['ar','fa'].includes(target)?'rtl':'ltr');
+   const current=new URL(page.url()),expected=new URL(base+target+'/'+route+'/');
+   for(const [key,value] of current.searchParams)if(!['lang','locale','language'].includes(key))expected.searchParams.append(key,value);
+   expected.hash=current.hash;
+   if(new URL(await a.getAttribute('href'),current.href).href!==expected.href)return false;
+   await Promise.all([page.waitForURL(expected.href,{timeout:12000}),a.click()]);
+   const localeOK=await page.locator('html').getAttribute('lang')===target&&await page.locator('html').getAttribute('dir')===(['ar','fa'].includes(target)?'rtl':'ltr');
+   return localeOK&&(route!=='rfq'||(await page.locator('[name=product]').inputValue()==='wheat-3'&&await page.locator('[name=country]').inputValue()==='India'&&await page.locator('[name=source]').inputValue()==='products/wheat-3'));
   });
  }
 }
