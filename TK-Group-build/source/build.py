@@ -1,4 +1,5 @@
 from content import *
+from quality import *
 from pathlib import Path
 from html import escape as E
 import json,datetime,urllib.parse as U
@@ -8,7 +9,7 @@ ORIGIN='https://pramio.ru'
 PHONE='+7 921 916 32 23';TEL='tel:+79219163223';WA='https://wa.me/79219163223'
 CREDITS=json.loads((ROOT/'assets/img/credits.json').read_text())
 ALL=['']+[p for p in PAGES if p!='home']+[f'products/{p}' for p in PRODS]+[f'logistics/{m}' for m in METHODS]+[f'markets/{m}' for m in MARKETS]+[f'presence/{m}' for m in REGIONS]
-ROUTES=[('mundra','sea',[(30.3,59.9),(35,54),(23,39),(32,31),(44,12),(68,22)]),('jebel-ali','sea',[(37.7,44.7),(29,41),(32,31),(44,12),(55,25)]),('jakarta','sea',[(30.3,59.9),(20,55),(13,36),(32,31),(44,12),(77,5),(106,-6)]),('colombo','sea',[(37.7,44.7),(29,41),(32,31),(44,12),(80,7)]),('chattogram','sea',[(37.7,44.7),(29,41),(32,31),(44,12),(80,5),(91,22)]),('vietnam','sea',[(30.3,59.9),(20,55),(13,36),(32,31),(44,12),(80,5),(107,10)]),('astara','rail',[(39.7,47.2),(40,45),(48,42),(49,38)]),('saryagash','rail',[(39.7,47.2),(53,48),(67,42)]),('galaba','multi',[(39.7,47.2),(53,48),(67,42),(68,40),(67,37)]),('samur','road',[(39.7,47.2),(40,45),(48,42)])]
+ROUTES=[('mundra','sea',[(30.3,59.9),(35,54),(23,39),(32,31),(44,12),(69.72,22.84)]),('jebel-ali','sea',[(37.77,44.72),(29,41),(32,31),(44,12),(55.06,25.01)]),('jakarta','sea',[(30.3,59.9),(20,55),(13,36),(32,31),(44,12),(77,5),(106.88,-6.1)]),('colombo','sea',[(37.77,44.72),(29,41),(32,31),(44,12),(79.85,6.95)]),('chattogram','sea',[(37.77,44.72),(29,41),(32,31),(44,12),(80,5),(91.81,22.32)]),('vietnam','sea',[(30.3,59.9),(20,55),(13,36),(32,31),(44,12),(80,5),(107.02,10.52)]),('astara','rail',[(39.7,47.2),(40,45),(48,42),(48.87,38.44)]),('saryagash','rail',[(39.7,47.2),(53,48),(69.16,41.46)]),('galaba','multi',[(39.7,47.2),(53,48),(69.16,41.46),(68,40),(67.27,37.25)]),('samur','road',[(39.7,47.2),(40,45),(48.48,41.82)])]
 DESTS={
 'en':'Mundra|Jebel Ali|Jakarta|Colombo|Chattogram|Vietnamese ports|Astara|Saryagash|Galaba|Samur|Novorossiysk|Azov',
 'ru':'Мундра|Джебель-Али|Джакарта|Коломбо|Чаттограм|Порты Вьетнама|Астара|Сарыагаш|Галаба|Самур|Новороссийск|Азов',
@@ -28,7 +29,7 @@ DESC={
 def h(x):return E(str(x),quote=True)
 def link(l,path=''):return BASE+l+'/'+(path.strip('/')+'/' if path else '')
 def img(key,alt,cls='',lazy=True):
- if not (ROOT/'assets/img'/f'{key}.webp').exists():return ''
+ if not key or not (ROOT/'assets/img'/f'{key}.webp').exists():return ''
  return f'<img src="{BASE}assets/img/{key}.webp" alt="{h(alt)}" class="{cls}" {"loading=lazy" if lazy else "fetchpriority=high"} decoding="async">'
 def button(l,path,txt,extra='',kind=''):
  return f'<a class="button {kind}" href="{h(link(l,path)+extra)}">{h(txt)} <span aria-hidden="true">↗</span></a>'
@@ -53,26 +54,30 @@ def footer(l,t):
  for title,g in zip([p['about'],p['products'],p['logistics']],groups):x+=f'<div><h3>{h(title)}</h3><ul>'+''.join(f'<li><a href="{link(l,k)}">{h(p[k])}</a></li>' for k in g)+'</ul></div>'
  return x+f'</div><div class="footbottom"><span>© 2026 TK GROUP</span><a href="{link(l,"privacy")}">{h(p["privacy"])}</a><a href="{link(l,"credits")}">{h(p["credits"])}</a></div></div></footer><a class="floatwa" href="{WA}" target="_blank" rel="noopener noreferrer" aria-label="{h(t["whatsapp"])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-12 7l-5 1 1.5-5a8 8 0 1 1 15.5-3z"/><path d="M8 8c-1 3 3 7 6 7l2-1"/></svg><span>{h(t["whatsapp"])}</span></a>'
 def gridcat(l,t):return cards([card(l,t['pages'][k],k,['wheat','chickpeas','coriander','flax','oil'][i]) for i,k in enumerate(CATS)],'five')
-def gridprod(l,t,prods):return cards([card(l,t['products'][k],'products/'+k,PHOTOS[k],tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True) for k in prods])
+def gridprod(l,t,prods):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True) for k in prods])
 def gridmethods(l,t):return cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[i] if k!='ship' else 'ship',DESC[l][i+1]) for i,k in enumerate(METHODS)],'methods four')
-def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=t['potential']) for m in MARKETS],'four')
-def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, ['hero','elevator','hopper','ship'][i],t['potential']) for i,r in enumerate(REGIONS)],'four')
+def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=MARKET_CHECKS[l][MARKETS.index(m)]) for m in MARKETS],'four')
+def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['potential']) for i,r in enumerate(REGIONS)],'four')
 def mapview(l,t):
  labels=DESTS[l].split('|'); color={'sea':'#73b7d8','rail':'#d9ac69','road':'#b1dbab','multi':'#eee4cd'}
  def xy(lon,lat):return ((lon-15)*6.0+15,(64-lat)*4.2+15)
- # intentionally schematic regional diagram, not a navigation map; points geographically positioned but lines indicative
- svg='<svg viewBox="0 0 650 340" role="group" aria-label="'+h(t['potential'])+'"><rect x="0" y="0" width="650" height="340" rx="10" fill="#10352b"/><g fill="#35624d" opacity=".73"><path d="M10 10 H280 L310 30 390 20 450 35 510 10 650 12 V85 L600 101 570 95 550 160 520 204 480 190 465 142 414 160 395 203 365 225 340 182 322 125 296 105 273 150 244 160 215 112 168 110 160 72 95 90 70 64 30 80 5 50Z"/><path d="M10 140L70 130 120 155 150 210 130 260 95 320 55 280 44 240 10 200Z"/><path d="M520 260L570 250 620 275 650 320 600 330 545 310Z"/></g>'
+ # Longitude/latitude grid, not fabricated land borders. Dashed endpoint links are not actual itineraries.
+ svg='<svg viewBox="0 0 650 340" role="group" aria-label="'+h(t['potential'])+'"><rect width="650" height="340" rx="10" fill="#10352b"/>'
+ for lon in range(20,121,20):
+  x,_=xy(lon,0);svg+=f'<line x1="{x}" x2="{x}" y1="10" y2="330" stroke="#527467" stroke-dasharray="2 6"/><text x="{x}" y="14" fill="#c4d3ca" font-size="10">{lon}°E</text>'
+ for lat in range(0,61,20):
+  _,y=xy(20,lat);svg+=f'<line x1="10" x2="640" y1="{y}" y2="{y}" stroke="#527467" stroke-dasharray="2 6"/><text x="12" y="{y-3}" fill="#c4d3ca" font-size="10">{lat}°N</text>'
  for rid,mode,coords in ROUTES:
-  pts=' '.join(f'{xy(x,y)[0]:.1f},{xy(x,y)[1]:.1f}' for x,y in coords)
+  pts=' '.join(f'{xy(x,y)[0]:.1f},{xy(x,y)[1]:.1f}' for x,y in (coords[0],coords[-1]))
   svg+=f'<polyline class="route {mode}" data-target="{rid}" points="{pts}"/>'
  for i,(rid,mode,coords) in enumerate(ROUTES):
   x,y=xy(*coords[-1]);svg+=f'<circle class="mapdot" tabindex="0" role="button" aria-label="{h(labels[i])}" data-map-route="{rid}" cx="{x:.1f}" cy="{y:.1f}" r="6"/>'
  for lon,lat,key in [(34.1,44.95,'simferopol'),(39,45,'krasnodar'),(39.7,47.2,'rostov'),(30.3,59.9,'saint-petersburg')]:
-  x,y=xy(lon,lat);svg+=f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff" stroke="#173e32" stroke-width="2"/>'
+  x,y=xy(lon,lat);svg+=f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff" stroke="#173e32" stroke-width="2"><title>{h(t['regions'][key])}</title></circle>'
  svg+='</svg>'
  legend='<div class="maplegend">'+''.join(f'<span class="legend"><i class="line" style="--c:{color[m]}"></i>{h(t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[m]])}</span>' for m in color)+'</div>'
  buttons='<div class="maplinks">'+''.join(f'<button type="button" data-route="{rid}" aria-pressed="false" data-detail="{h(labels[i]+" · "+t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[mode]]+" · "+t["routing"])}">{h(labels[i])}</button>' for i,(rid,mode,coords) in enumerate(ROUTES))+'</div>'
- return '<div class="mapbox">'+legend+svg+buttons+'<div class="mapdetail" aria-live="polite">'+h(t['routing'])+'</div></div>'
+ return '<div class="mapbox"><p class="map-note">'+h(MAP_NOTE[l])+'</p>'+legend+svg+buttons+'<div class="mapdetail" aria-live="polite">'+h(MAP_NOTE[l])+' '+h(t['routing'])+'</div></div>'
 def steps(l,t):
  photos=['hero','lab','cleaning','preparation','fibc','container','', 'ship','']
  return '<div class="processgrid">'+''.join(f'<details class="step">{img(photos[i],n) if photos[i] else ""}<summary><span class="num">{i+1}</span>{h(n)}</summary><p>{h((DESC[l][0],t["spec"],DESC[l][11],DESC[l][11],t["pack"],t["transport"],DESC[l][9],t["routing"],t["buyer_intro"])[i])}</p></details>' for i,n in enumerate(t['process_list']))+'</div>'
@@ -86,15 +91,44 @@ def fields(l,t,supplier=False):
   else:inp=f'<input type="{typ}" {attrs} '+(' min="0.01" max="1000000" step="0.01"' if typ=='number' else ' maxlength="240"' if typ in ('text','email','tel') else '')+'>'
   return f'<div class="{cls}"><label for="{name}">{h(label)}{" *" if req else ""}</label>{inp}</div>'
  opts=list(t['products'].items());pack=list(zip(['bag25','bag50','fibc','pallet','bulk','bottle5','custom'],t['packs']))
- out=[f('company',t['company'],req=True),f('name',t['name'],req=True),f('country',t['country'] if not supplier else t['location'],req=True),f('email',t['email'],'email',True),f('phone',t['phone'],'tel'),f('whatsapp',t['whatsapp'],'tel'),f('product',t['pages']['products'],opts=opts,req=True),f('volume',t['volume'],'number',True),f('requirements',t['requirements'],'textarea',full=True)]
- if supplier:out += [f('crop',t['crop']),f('price',t['price']),f('vat',t['vat'],opts=[('yes',t['yes']),('no',t['no'])]),f('location',t['location']),f('cleaning',t['cleaning'],opts=[('yes',t['yes']),('no',t['no'])]),f('rail',t['rail'],opts=[('yes',t['yes']),('no',t['no'])])]
+ out=[f('company',t['company'],req=True),f('name',t['name'],req=True),f('country',t['country'],req=True),f('email',t['email'],'email',True),f('phone',t['phone'],'tel'),f('whatsapp',t['whatsapp'],'tel'),f('product',t['pages']['products'],opts=opts,req=True),f('volume',t['volume'],'number',True),f('requirements',t['requirements'],'textarea',full=True)]
+ if supplier:out += [f('crop',t['crop']),f('price',t['price']),f('vat',t['vat'],opts=[('yes',t['yes']),('no',t['no'])]),f('location',t['location'],req=True),f('cleaning',t['cleaning'],opts=[('yes',t['yes']),('no',t['no'])]),f('rail',t['rail'],opts=[('yes',t['yes']),('no',t['no'])])]
  else:out += [f('packaging',t['pack'],opts=pack),f('transport',t['transport'],opts=list(t['methods'].items())),f('incoterms',t['incoterms'],opts=[(k,k) for k in ['EXW','FCA','FOB','CFR','CIF','CPT','CIP','DAP']]),f('destination',t['port'],req=True),f('delivery_date',t['date'],'date')]
  out +=[f('message',t['message'],'textarea',full=True),f('attachment',t['attachment'],'file',full=True)]
- return f'<form class="form-grid" data-rfq data-success="{h(t["success"])}" data-error="{h(t["error"])}" action="{BASE}api.php" method="post" enctype="multipart/form-data"><input type="hidden" name="kind" value="{"supplier" if supplier else "buyer"}"><input type="hidden" name="language" value="{l}"><input type="hidden" name="source" value=""><div class="honey" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>'+''.join(out)+f'<div class="full"><label class="consent"><input type="checkbox" name="consent" value="1" required><span>{h(t["consent"])} <a href="{link(l,"privacy")}" style="text-decoration:underline">{h(t["privacy"])}</a></span></label></div><div class="full"><button class="button" type="submit">{h(t["submit"])} ↗</button><p class="status-msg" role="status" tabindex="-1" aria-live="polite"></p><p class="small muted">{h(t["note"])}</p></div></form>'
+ return f'<form class="form-grid" data-rfq data-success="{h(t["success"])}" data-error="{h(t["error"])}" action="{BASE}api.php" method="post" enctype="multipart/form-data"><input type="hidden" name="kind" value="{"supplier" if supplier else "buyer"}"><input type="hidden" name="language" value="{l}"><input type="hidden" name="source" value=""><div class="honey" aria-hidden="true"><label>{h(t["select"])}<input name="website" tabindex="-1" autocomplete="off"></label></div>'+''.join(out)+f'<div class="full"><label class="consent"><input type="checkbox" name="consent" value="1" required><span>{h(t["consent"])} <a href="{link(l,"privacy")}" style="text-decoration:underline">{h(t["privacy"])}</a></span></label></div><div class="full"><button class="button" type="submit">{h(t["submit"])} ↗</button><p class="status-msg" role="status" tabindex="-1" aria-live="polite"></p><p class="small muted">{h(t["note"])}</p></div></form>'
 def formsec(l,t,supplier=False):return sec(t,'<div class="box formbox">'+fields(l,t,supplier)+'</div>',title=t['suppliers'] if supplier else t['request'],lead=t['supplier_intro'] if supplier else t['buyer_intro'])
+def product_methods(k):
+ if k=='bottled-sunflower-oil':return ['container','wagon','truck']
+ if 'sunflower-oil' in k:return ['container','wagon','truck','ship']
+ if k in CATS['grains']:return ['hopper','bulk','container','fibc','bag','wagon','truck','ship']
+ return ['container','fibc','bag','wagon','truck','ship']
+def product_packs(t,k):
+ if k=='bottled-sunflower-oil':return [t['packs'][5],t['packs'][3]]
+ if 'sunflower-oil' in k:return [t['packs'][6]]
+ if k in CATS['grains']:return t['packs'][:5]
+ return t['packs'][:4]
+def terms_view(l):
+ a,b=MODES[l].split('|')
+ return '<div class="terms-grid"><div><h3>'+h(a)+'</h3>'+pills(['EXW','FCA','CPT','CIP','DAP'])+'</div><div><h3>'+h(b)+'</h3>'+pills(['FOB','CFR','CIF'])+'</div></div>'
+def product_desc(l,t,k):
+ return t['products'][k]+' · '+', '.join(t['specs'][i] for i in SPEC_INDEX[k][:4])+'. '+t['confirm']+'.'
+def market_desc(l,t,k):
+ return t['markets_list'][k]+' · '+MARKET_CHECKS[l][MARKETS.index(k)]
+def seo_desc(l,t,path,title):
+ d=DESC[l]
+ if not path:return t['intro']
+ if path.startswith('products/'):return product_desc(l,t,path.split('/')[1])
+ if path.startswith('markets/'):return market_desc(l,t,path.split('/')[1])
+ if path.startswith('logistics/'):return title+' · '+d[METHODS.index(path.split('/')[1])+1]
+ if path.startswith('presence/'):return title+' · '+d[10]
+ if path in CATS:return title+' · '+', '.join(t['products'][k] for k in CATS[path])+'. '+t['confirm']
+ specific={'about':d[0],'products':t['catalog']+' · '+', '.join(t['pages'][k] for k in CATS),'logistics':d[8],'packaging':d[3]+' '+d[4],'presence':d[10],'markets':d[12],'quality':d[9],'buyers':t['buyer_intro'],'suppliers':t['supplier_intro'],'rfq':t['request']+' · '+t['volume']+' · '+t['port'],'contacts':t['contact']+' · '+PHONE,'privacy':t['privacy_text'],'credits':t['illustrative']}
+ return title+' · '+specific[path]
+def spec_value(l,t,k,i):
+ return TARGETS[k][i]+' · '+TARGET_LABEL[l] if i in TARGETS.get(k,{}) else t['confirm']
 def specs(l,t,k):
- c=next(x for x,y in CATS.items() if k in y); ix={'grains':[0,1,2,3,4,5],'pulses':[9,2,6,10,11],'spices':[6,2,7,8,5],'oilseeds':[2,6,5],'vegetable-oils':[12,13,2]}[c]
- return '<div class="specs">'+''.join(f'<div class="specrow"><span>{h(t["specs"][i])}</span><span>{h(t["confirm"])}</span></div>' for i in ix)+'</div>'
+ ix=SPEC_INDEX[k]
+ return '<div class="specs">'+''.join(f'<div class="specrow"><span>{h(t["specs"][i])}</span><span>{h(spec_value(l,t,k,i))}</span></div>' for i in ix)+'</div>'
 def page(l,t,path):
  p=t['pages'];d=DESC[l];title=p.get(path)
  if not path:
@@ -105,24 +139,24 @@ def page(l,t,path):
   return p[path],head(l,t,p[path],t['intro'])+sec(t,gridcat(l,t))+sec(t,s,'white',t['all_products'])
  if path in CATS:return p[path],head(l,t,p[path],d[13],'products')+sec(t,gridprod(l,t,CATS[path]))+sec(t,cta(l,t))
  if path.startswith('products/'):
-  k=path.split('/')[1];title=t['products'][k];photo=img(PHOTOS[k],title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=t['packs'][0:5] if c!='vegetable-oils' else [t['packs'][3],t['packs'][5],t['packs'][6]]
-  return title,head(l,t,title,d[13],'products')+sec(t,'<div class="split"><div>'+(photo or f'<div class="box"><h2>{h(title)}</h2><p>{h(t["spec"])}</p></div>')+f'<p class="photo-note">{h(t["illustrative"])}</p></div><div><h2>{h(t["spec"])}</h2>'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],"?product="+U.quote(k)+"&source="+U.quote(path))}{wa(t)}</div></div></div>')+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',t['learn'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills(t['methods'].values())+button(l,'logistics',t['learn'])+'</div></div>',cls='white')+sec(t,pills(['EXW','FCA','FOB','CFR','CIF','CPT','CIP','DAP'])+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t))
+  k=path.split('/')[1];title=t['products'][k];photo=img(PRODUCT_PHOTOS.get(k,''),title,'productimage',False);c=next(c for c,ps in CATS.items() if k in ps);packs=product_packs(t,k)
+  return title,head(l,t,title,product_desc(l,t,k),'products')+sec(t,'<div class="split"><div>'+(photo or f'<div class="box photo-placeholder"><p>{h(NO_PHOTO[l])}</p></div>')+(f'<p class="photo-note">{h(t["illustrative"])}</p>' if photo else '')+f'</div><div><h2>{h(t["spec"])}</h2>'+specs(l,t,k)+f'<div class="hero-btns" style="margin-top:18px">{button(l,"rfq",t["quote"],"?product="+U.quote(k)+"&source="+U.quote(path))}{wa(t)}</div></div></div>')+sec(t,'<div class="grid two"><div class="box"><h3>'+h(t['origin'])+'</h3><p>'+h(d[10])+'</p>'+pills(t['regions'].values())+'</div><div class="box"><h3>'+h(t['prep'])+'</h3><p>'+h(d[11])+'</p></div><div class="box"><h3>'+h(t['pack'])+'</h3>'+pills(packs)+button(l,'packaging',t['learn'])+'</div><div class="box"><h3>'+h(t['transport'])+'</h3>'+pills((t['methods'][m] for m in product_methods(k)))+button(l,'logistics',t['learn'])+'</div></div>',cls='white')+sec(t,terms_view(l)+f'<p>{h(t["note"])}</p>'+button(l,'quality',t['quality']),title=t['delivery'])+sec(t,cta(l,t))
  if path=='logistics':return p[path],head(l,t,p[path],t['routing'])+sec(t,gridmethods(l,t))+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
  if path.startswith('logistics/'):
   k=path.split('/')[1];i=METHODS.index(k);title=t['methods'][k]; photo=img(M_PHOTOS[i] if k!='ship' else 'ship',title)
-  terms=['EXW','FCA','CPT','CIP','DAP']+(['FOB','CFR','CIF'] if k in ['ship','bulk'] else [])
+  terms=['EXW','FCA','CPT','CIP','DAP']+(['FOB','CFR','CIF'] if k=='ship' else [])
   return title,head(l,t,title,d[i+1],'logistics')+sec(t,f'<div class="split"><div class="image">{photo}</div><div><h2>{h(t["details"])}</h2><p>{h(d[i+1])}</p><p>{h(t["note"])}</p>'+pills(terms)+button(l,'rfq',t['quote'],'?source='+U.quote(path))+'</div></div>')+sec(t,gridmethods(l,t),cls='white',title=t['offer'])
  if path=='packaging':
   return p[path],head(l,t,p[path],d[11])+sec(t,cards([card(l,t['packs'][i], 'logistics/'+k, photo,d[4] if k=='bag' else d[3] if k=='fibc' else d[11]) for i,k,photo in [(0,'bag','container'),(1,'bag','container'),(2,'fibc','fibc'),(3,'wagon','wagon'),(4,'bulk','elevator'),(5,'wagon','oil')]]))+sec(t,cta(l,t))
  if path=='presence':return p[path],head(l,t,p[path],d[10])+sec(t,regioncards(l,t))+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,cta(l,t))
  if path.startswith('presence/'):
   k=path.split('/')[1];title=t['regions'][k]
-  return title,head(l,t,title,d[10],'presence')+sec(t,'<div class="split"><div class="image">'+img(['hero','elevator','hopper','ship'][REGIONS.index(k)],title)+'</div><div><h2>'+h(t['presence'])+'</h2><p>'+h(d[10])+'</p><p>'+h(t['no_claims'])+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,gridcat(l,t),title=t['catalog'])
+  return title,head(l,t,title,d[10],'presence')+sec(t,'<div class="split"><div class="image">'+img('hero',t['illustrative'])+'</div><div><h2>'+h(t['presence'])+'</h2><p>'+h(d[10])+'</p><p>'+h(t['no_claims'])+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,gridcat(l,t),title=t['catalog'])
  if path=='markets':return p[path],head(l,t,p[path],d[12])+sec(t,marketcards(l,t))+sec(t,mapview(l,t),cls='dark',title=t['potential'])+sec(t,cta(l,t))
  if path.startswith('markets/'):
-  k=path.split('/')[1];title=t['markets_list'][k];route={'india':0,'iran':6,'indonesia':2,'vietnam':5,'uae':1,'sri-lanka':3,'bangladesh':4,'uzbekistan':7,'kazakhstan':7}.get(k);route_name=DESTS[l].split('|')[route] if route is not None else ''
-  return title,head(l,t,title,d[12],'markets')+sec(t,'<div class="split"><div class="image">'+img('hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship',title)+'</div><div><h2>'+h(t['potential'])+'</h2><p>'+h(route_name)+'</p><p>'+h(t['routing'])+'</p>'+button(l,'rfq',t['quote'],'?market='+U.quote(title)+'&source='+U.quote(path))+'</div></div>')+sec(t,gridcat(l,t),cls='white',title=t['catalog'])+formsec(l,t)
- if path=='quality':return p[path],head(l,t,p[path],d[13])+sec(t,'<div class="split"><div class="image">'+img('lab',t['quality'])+'</div><div>'+listitems(t['checks'])+'</div></div>')+sec(t,listitems(t['documents'])+f'<p>{h(d[9])}</p>',cls='white',title=t['docs'])+sec(t,pills(['EXW','FCA','CPT','CIP','DAP'])+pills(['FOB','CFR','CIF'])+f'<p>{h(t["routing"])}</p>',title=t['incoterms'])+sec(t,cta(l,t))
+  k=path.split('/')[1];title=t['markets_list'][k];route=MARKET_ENDPOINT.get(k);route_name=DESTS[l].split('|')[route[1]] if route else ''; route_name += (' / '+DESTS[l].split('|')[8]) if k=='uzbekistan' else ''
+  return title,head(l,t,title,market_desc(l,t,k),'markets')+sec(t,'<div class="split"><div class="image">'+img('hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship',t['methods']['hopper' if k in ['iran','uzbekistan','kazakhstan'] else 'ship'])+'</div><div><h2>'+h(t['potential'])+'</h2><p>'+h(route_name or t['port'])+'</p><p>'+h(MARKET_CHECKS[l][MARKETS.index(k)])+'</p><p>'+h(t['routing'])+'</p>'+button(l,'rfq',t['quote'],'?market='+U.quote(title)+'&source='+U.quote(path))+'</div></div>')+sec(t,gridcat(l,t),cls='white',title=t['catalog'])+formsec(l,t)
+ if path=='quality':return p[path],head(l,t,p[path],d[13])+sec(t,'<div class="split"><div class="image">'+img('lab',t['quality'])+'</div><div>'+listitems(t['checks'])+'</div></div>')+sec(t,listitems(t['documents'])+f'<p>{h(d[9])}</p>',cls='white',title=t['docs'])+sec(t,terms_view(l)+f'<p>{h(t["routing"])}</p>',title=t['incoterms'])+sec(t,cta(l,t))
  if path=='buyers':return p[path],head(l,t,p[path],t['buyer_intro'])+sec(t,gridcat(l,t))+formsec(l,t)+sec(t,cta(l,t))
  if path=='suppliers':return p[path],head(l,t,p[path],t['supplier_intro'])+formsec(l,t,True)
  if path=='rfq':return p[path],head(l,t,p[path],t['buyer_intro'])+formsec(l,t)+sec(t,cta(l,t))
@@ -133,22 +167,24 @@ def page(l,t,path):
   return p[path],head(l,t,p[path],t['illustrative'])+sec(t,lst)
  return p['about'],head(l,t,p['about'],t['intro'])+sec(t,'<div class="split"><div class="image">'+img('hero',t['tagline'])+'</div><div><h2>'+h(t['tagline'])+'</h2><p>'+h(d[0])+'</p><p>'+h(t['note'])+'</p><p>'+h(t['no_claims'])+'</p>'+button(l,'contacts',t['contact'])+'</div></div>')+sec(t,steps(l,t),title=t['process'])+sec(t,cta(l,t))
 def render(l,path):
- t=locale(l);title,body=page(l,t,path);canonical=ORIGIN+link(l,path); desc=t['intro'] if not path else title+'. '+t['buyer_intro']
+ t=locale(l);title,body=page(l,t,path);canonical=ORIGIN+link(l,path); desc=seo_desc(l,t,path,title)
  og=ORIGIN+BASE+'assets/img/hero.webp'
- if path.startswith('products/') and (ROOT/'assets/img'/f'{PHOTOS[path.split("/")[1]]}.webp').exists():og=ORIGIN+BASE+'assets/img/'+PHOTOS[path.split('/')[1]]+'.webp'
+ if path.startswith('products/') and path.split('/')[1] in PRODUCT_PHOTOS:og=ORIGIN+BASE+'assets/img/'+PRODUCT_PHOTOS[path.split('/')[1]]+'.webp'
  alternates=''.join(f'<link rel="alternate" hreflang="{x}" href="{ORIGIN+link(x,path)}">' for x in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{ORIGIN+link("en",path)}">'
  schema={'@context':'https://schema.org','@type':'Organization','name':'TK GROUP','url':ORIGIN+BASE,'telephone':'+79219163223'}
+ robots='<meta name="robots" content="noindex,follow">' if path in LOW_VALUE else ''
  # schema JSON is data not executable; all input authored
- return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title><meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg"><link rel="stylesheet" href="{BASE}assets/style.css?v=R001.1"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v=R001.1" defer></script></head><body><a class="skip" href="#main">{h(t["pages"]["home"])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t)}</body></html>'
+ return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg"><link rel="stylesheet" href="{BASE}assets/style.css?v=R002"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v=R002" defer></script></head><body><a class="skip" href="#main">{h(t["pages"]["home"])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t)}</body></html>'
 def build():
  urls=[]
  for l in LANGS:
   for p in ALL:
-   file=ROOT/l/p/'index.html';file.parent.mkdir(parents=True,exist_ok=True);file.write_text(render(l,p),encoding='utf-8');urls.append(ORIGIN+link(l,p))
+   file=ROOT/l/p/'index.html';file.parent.mkdir(parents=True,exist_ok=True);file.write_text(render(l,p),encoding='utf-8')
+   if p not in LOW_VALUE:urls.append(ORIGIN+link(l,p))
  # Root static and language preference; canonical EN
  (ROOT/'index.html').write_text(render('en','').replace(f'href="{ORIGIN+link("en")}"',f'href="{ORIGIN+link("en")}"',1),encoding='utf-8')
  (ROOT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+h(x)+'</loc></url>' for x in urls)+'</urlset>')
- (ROOT/'robots.txt').write_text('User-agent: *\nDisallow: /TK-Group/admin.php\nDisallow: /TK-Group/api.php\nSitemap: '+ORIGIN+BASE+'sitemap.xml\n')
+ (ROOT/'robots.txt').write_text('# This subdirectory file is NOT the domain robots.txt. See ops/README.md.\n# Sitemap: '+ORIGIN+BASE+'sitemap.xml\n')
  (ROOT/'assets/catalog.json').write_text(json.dumps({'products':PRODS,'methods':METHODS,'languages':list(LANGS),'pages':ALL},ensure_ascii=False))
- print('Built',len(urls),'indexed routes')
+ print('Built',len(ALL)*len(LANGS),'routes;',len(urls),'in sitemap')
 if __name__=='__main__':build()

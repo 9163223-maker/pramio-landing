@@ -1,4 +1,4 @@
-name: TK GROUP packaging QA
+name: TK GROUP R002 acceptance
 on:
   push:
     branches:
@@ -11,41 +11,58 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: PHP and static checks
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and validate package
         shell: bash
+        working-directory: TK-Group-build
         run: |
-          cd TK-Group-build
-          unzip -q TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
-          python3 -m pip install --user lxml
-          python3 source/test_static.py
+          python3 -m pip install lxml
+          python3 source/package.py
+          python3 source/test_static.py | tee static-test.json
           node --check TK-Group/assets/app.js
           bash source/smoke_php.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: TK-GROUP-EXPORT-R001.1
-          path: TK-Group-build/TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
+          name: TK-GROUP-EXPORT-R002-candidate
+          path: |
+            TK-Group-build/TK-GROUP-EXPORT-R002-CANDIDATE-UNZIP-PUBLIC_HTML.zip
+            TK-Group-build/static-test.json
   browser-qa:
+    needs: validate-package
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, ru, fa, hi, id, vi, ar]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TK-GROUP-EXPORT-R002-candidate
+          path: TK-Group-build
       - name: Install browser
         working-directory: TK-Group-build
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Browser scenarios
+      - name: Browser scenarios (360 render checks per language)
         working-directory: TK-Group-build
+        env:
+          TK_QA_LANG: ${{ matrix.language }}
         run: |
-          unzip -q TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip
+          unzip -q TK-GROUP-EXPORT-R002-CANDIDATE-UNZIP-PUBLIC_HTML.zip
           export TK_PRIVATE_DIR="$(mktemp -d)"
           php -S 127.0.0.1:8765 -t . > /tmp/tk-group-http.log 2>&1 &
-          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/TK-Group/en/ >/dev/null && break; sleep .2; done
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/TK-Group/en/ >/dev/null && break; sleep .2; done
           set -o pipefail
           node source/test_browser.cjs | tee browser-test.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TK-GROUP-R001.1-browser-QA
+          name: TK-GROUP-R002-browser-${{ matrix.language }}
           path: |
             TK-Group-build/qa/
             TK-Group-build/browser-test.json
