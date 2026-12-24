@@ -1,4 +1,4 @@
-// R005 matrix: each (engine, locale, route, viewport) is a real navigation.
+// Release matrix: each (engine, locale, route, viewport) is a real navigation.
 // Never convert a launch/network/timeout failure to a pass. Keep partial results
 // and screenshots for diagnosis; no local mocks of PHP, content or form delivery.
 const {chromium,webkit}=require('playwright');
@@ -9,7 +9,9 @@ const engine=process.env.TK_QA_ENGINE||'chromium';
 if(!['chromium','webkit'].includes(engine))throw Error('Unsupported engine '+engine);
 const base=process.env.TK_QA_BASE||'http://127.0.0.1:8765/TK-Group/';
 if(!/^http:\/\/(127\.0\.0\.1|localhost):\d+\/TK-Group\/$/.test(base))throw Error('QA only runs against a disposable local server');
-const packageManifestSha256=crypto.createHash('sha256').update(fs.readFileSync('TK-Group/ops/manifest.json')).digest('hex');
+const manifestBytes=fs.readFileSync('TK-Group/ops/manifest.json');
+const packageManifestSha256=crypto.createHash('sha256').update(manifestBytes).digest('hex');
+const packageRelease=JSON.parse(manifestBytes).release;
 const catalog=JSON.parse(fs.readFileSync('TK-Group/assets/catalog.json','utf8'));
 const allWidths=[320,360,390,428,768,1024,1440,1920,2560];
 const langs=process.env.TK_QA_LANG?process.env.TK_QA_LANG.split(','):catalog.languages;
@@ -36,7 +38,7 @@ function report(){
  const controlsPassed=interactions.filter(x=>x.pass).length;
  const extraPassed=extra.filter(x=>x.pass).length;
  const fail=rendered.length-passed,notRun=langs.length*widths.length*routes.length-rendered.length;
- return {engine,browserVersion,packageManifestSha256,release:baseline?'R004-baseline':'R005',selected:{languages:langs,widths,routes:routes.length},fullSelection,expectedPages:langs.length*widths.length*routes.length,pages:{attempted:rendered.length,pass:passed,fail,notRun},controls:{attempted:interactions.length,pass:controlsPassed,fail:interactions.length-controlsPassed},extra:{attempted:extra.length,pass:extraPassed,fail:extra.length-extraPassed},errors,limitations,failureScreenshots,results:{pages:rendered,controls:interactions,extra},physicalIPhone:'BLOCKED: simulated WebKit, not a physical iPhone'};
+ return {engine,browserVersion,packageManifestSha256,release:baseline?'R004-baseline':packageRelease,selected:{languages:langs,widths,routes:routes.length},fullSelection,expectedPages:langs.length*widths.length*routes.length,pages:{attempted:rendered.length,pass:passed,fail,notRun},controls:{attempted:interactions.length,pass:controlsPassed,fail:interactions.length-controlsPassed},extra:{attempted:extra.length,pass:extraPassed,fail:extra.length-extraPassed},errors,limitations,failureScreenshots,results:{pages:rendered,controls:interactions,extra},physicalIPhone:'BLOCKED: simulated WebKit, not a physical iPhone'};
 }
 let browserVersion=null;
 function checkpoint(){const f=path.join(qaDir,'matrix.partial.json');fs.writeFileSync(f+'.tmp',JSON.stringify(report()));fs.renameSync(f+'.tmp',f);}

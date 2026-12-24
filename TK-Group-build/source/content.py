@@ -334,3 +334,14 @@ def locale(lang):
  return out
 if __name__=='__main__':
  for lang in LANGS: print(lang,len(locale(lang)['products']),len(locale(lang)['product_intro']))
+
+# Country localization is only a default preference; no external IP service.
+LOCALE_PRIVACY_NOTE={
+'en':'On the first visit, the site may use the connection IP to suggest a language at country level, using a local database. The site does not send the visitor IP to an external geolocation service. This estimate may be wrong when using a proxy or VPN. The language selected manually is saved in the browser.',
+'ru':'При первом посещении сайт может предложить язык по стране соединения, определённой по IP-адресу с помощью локальной базы. Сайт не передаёт IP посетителя внешнему сервису геолокации. При использовании прокси или VPN определение может быть неточным. Выбранный вручную язык сохраняется в браузере.',
+'fa':'در نخستین بازدید، سایت ممکن است با استفاده از پایگاه داده محلی و نشانی IP اتصال، زبان را بر اساس کشور پیشنهاد دهد. سایت IP بازدیدکننده را به سرویس خارجی مکان‌یابی ارسال نمی‌کند. هنگام استفاده از پراکسی یا VPN این برآورد ممکن است نادرست باشد. زبان انتخاب‌شده به‌صورت دستی در مرورگر ذخیره می‌شود.',
+'hi':'पहली बार आने पर साइट स्थानीय डेटाबेस और कनेक्शन के IP पते से देश के आधार पर भाषा सुझा सकती है। साइट आगंतुक का IP किसी बाहरी स्थान निर्धारण सेवा को नहीं भेजती। प्रॉक्सी या VPN के उपयोग पर अनुमान गलत हो सकता है। स्वयं चुनी गई भाषा ब्राउज़र में सहेजी जाती है।',
+'id':'Saat kunjungan pertama, situs dapat menyarankan bahasa berdasarkan negara koneksi menggunakan alamat IP dan basis data lokal. Situs tidak mengirim IP pengunjung ke layanan geolokasi eksternal. Perkiraan dapat keliru jika menggunakan proksi atau VPN. Bahasa yang dipilih secara manual disimpan di peramban.',
+'vi':'Khi truy cập lần đầu, trang web có thể dùng địa chỉ IP của kết nối và cơ sở dữ liệu cục bộ để đề xuất ngôn ngữ theo quốc gia. Trang web không gửi IP của khách truy cập đến dịch vụ định vị bên ngoài. Kết quả có thể không chính xác khi dùng proxy hoặc VPN. Ngôn ngữ chọn thủ công được lưu trong trình duyệt.',
+'ar':'عند الزيارة الأولى، قد يقترح الموقع لغة حسب بلد الاتصال باستخدام عنوان IP وقاعدة بيانات محلية. لا يرسل الموقع عنوان IP للزائر إلى خدمة تحديد موقع خارجية. قد يكون التقدير غير دقيق عند استخدام خادم وسيط أو VPN. تُحفظ اللغة المختارة يدويًا في المتصفح.'
+}

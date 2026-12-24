@@ -7,7 +7,9 @@ p.add_argument('directory',type=Path)
 p.add_argument('--catalog',type=Path,default=Path('TK-Group/assets/catalog.json'))
 args=p.parse_args()
 catalog=json.loads(args.catalog.read_text())
-expected_fingerprint=hashlib.sha256((args.catalog.parent.parent/'ops/manifest.json').read_bytes()).hexdigest()
+manifest_bytes=(args.catalog.parent.parent/'ops/manifest.json').read_bytes()
+expected_fingerprint=hashlib.sha256(manifest_bytes).hexdigest()
+expected_release=json.loads(manifest_bytes)['release']
 widths=(320,360,390,428,768,1024,1440,1920,2560)
 languages=catalog['languages']; routes=catalog['pages']
 assert len(languages)==7 and len(routes)==60 and len(set(routes))==60
@@ -30,7 +32,7 @@ cases={};extras={};controls={};dupes=[];failures=[];files=[]
 def key(engine,item):return (engine,item['lang'],item['width'],item['route'],item['mode'])
 for file in sorted(args.directory.rglob('matrix.json')):
     report=json.loads(file.read_text());files.append(str(file))
-    if report.get('release')!='R005' or report.get('engine') not in ('chromium','webkit'):
+    if report.get('release')!=expected_release or report.get('engine') not in ('chromium','webkit'):
         failures.append(f'{file}: wrong release/engine');continue
     fingerprint=report.get('packageManifestSha256');fingerprints.add(fingerprint)
     if fingerprint!=expected_fingerprint:failures.append(f'{file}: package identity mismatch')

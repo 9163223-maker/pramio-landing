@@ -24,6 +24,9 @@ for lang in LANGS:
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
   if not baseline:
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R006':
+    check(len(doc.xpath('//footer//a[@href="https://db-ip.com/"]'))==1,'required DB-IP attribution')
+    check(len(doc.xpath('//details[contains(concat(" ",normalize-space(@class)," ")," lang ")]//a[@data-lang]'))==7,'seven language choices')
    previous=0
    for e in doc.xpath('//main//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]'):
     level=int(e.tag[1]);check(level<=previous+1,f'heading skipped H{previous} to H{level}: {e.text_content()[:80]}');previous=level
@@ -84,6 +87,10 @@ for lang in LANGS:
   if r.startswith('products/'):
    products+=1;k=r.split('/')[1]
    check(bool(doc.xpath('//a[contains(@href,"?product=")]')),'product RFQ')
+   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R006':
+    from urllib.parse import urlsplit,parse_qs
+    rfqs=[x for x in doc.xpath('//a/@href') if urlsplit(x).path==BASE+lang+'/rfq/']
+    check(len(rfqs)>=4 and all(parse_qs(urlsplit(x).query).get('product')==[k] and parse_qs(urlsplit(x).query).get('source')==[r] for x in rfqs),'every product quote action retains SKU/source')
    check(len(doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," specrow ")]'))==len(SPEC_INDEX[k]),'spec coverage')
    actual=doc.xpath('//img[@class="productimage"]/@src')
    check(actual==([BASE+'assets/img/'+PRODUCT_PHOTOS[k]+'.webp'] if k in PRODUCT_PHOTOS else []),'wrong product photo')

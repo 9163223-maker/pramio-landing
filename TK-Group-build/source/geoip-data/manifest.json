@@ -1,0 +1,83 @@
+{
+  "attribution_url": "https://db-ip.com/",
+  "csv_sha256": "e6737dffa9fa0b5586ae25ccfebfd8fcc3d81bcc85e842735d414495a1c50fa0",
+  "families": {
+    "4": {
+      "bytes": 2200614,
+      "chunks": [
+        {
+          "bytes": 245760,
+          "path": "ipv4-000.part",
+          "sha256": "799da9dbe7ba078251a8aaeb1ae86e1211972c6694fbcdd4e44a6e029f1187c6"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv4-001.part",
+          "sha256": "21046cd943d677360397471b9b438ec3304e9fc24e60f6ef7cca538afbf944ac"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv4-002.part",
+          "sha256": "a1be2617ea597e5b05e060c227994b988c3691fe16b567252d0c9881b75b426d"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv4-003.part",
+          "sha256": "a28e7ef59ddba768d7de9c409200c28dec8feabda74a5e21fee48ddf34f073be"
+        },
+        {
+          "bytes": 163260,
+          "path": "ipv4-004.part",
+          "sha256": "83a2bb384c07c389a9925fae00e8ab9fbf14e61a4bb6b0b506c144a0ba4edf6a"
+        }
+      ],
+      "file": "ipv4.bin",
+      "record_bytes": 6,
+      "records": 366769,
+      "sha256": "5c6c8ef236c5fdf0fdae1ef67b5154951d9d9a6d4a68fd094a874f848e436ef3"
+    },
+    "6": {
+      "bytes": 6200532,
+      "chunks": [
+        {
+          "bytes": 245760,
+          "path": "ipv6-000.part",
+          "sha256": "6a7846ba2896af79d0c34b392ecfcb2c7da1a94b8480766e91291ac9b38ba261"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv6-001.part",
+          "sha256": "d34083ece387f4d8aad2707b930926c4721fa7fd547242178766fbb56da8e0b4"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv6-002.part",
+          "sha256": "46334773900e4e9419a897b236041df147907678110d52b3b2b8fa4e06496b59"
+        },
+        {
+          "bytes": 245760,
+          "path": "ipv6-003.part",
+          "sha256": "51c608546c93695421b5d701c62ee96f9cab405563b6f97013a1c75019344aff"
+        },
+        {
+          "bytes": 129954,
+          "path": "ipv6-004.part",
+          "sha256": "adfe5defd9a5ad0b17a4d383d664b9add1d21a8f1f964e276f32b2d61294303a"
+        }
+      ],
+      "file": "ipv6.bin",
+      "record_bytes": 18,
+      "records": 344474,
+      "sha256": "31b6dafd185b9523246062059355a67cafed9c1b3f85961224baa825c5c901d6"
+    }
+  },
+  "gzip_sha256": "903c1c7f052b5a42683c5b81190b4017a1f6356de6950fe7ef6218960684792d",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "publisher_csv_sha1": "54e57bdfda449e0be2dc91c3331e1a6aa6f5d7ac",
+  "release": "2026-12",
+  "source": "DB-IP IP to Country Lite",
+  "source_rows": 711243,
+  "source_url": "https://download.db-ip.com/free/dbip-country-lite-2026-12.csv.gz",
+  "transformation": "Complete contiguous ranges: start (network byte order) + two ASCII country bytes; identical adjacent countries merged. No fabricated or inferred addresses."
+}

@@ -1,8 +1,43 @@
 'use strict';
 const q=(s,p=document)=>p.querySelector(s),qa=(s,p=document)=>Array.from(p.querySelectorAll(s));
 const toggle=q('.mobile-toggle'),nav=q('.nav');
-qa('[data-lang]').forEach(a=>a.addEventListener('click',()=>{try{localStorage.setItem('tkgroup_lang',a.dataset.lang)}catch{}}));
-if(location.pathname==='/TK-Group/'||location.pathname==='/TK-Group/index.html'){try{let pref=localStorage.getItem('tkgroup_lang')||navigator.language.slice(0,2);if(['ru','fa','hi','id','vi','ar','en'].includes(pref))location.replace('/TK-Group/'+pref+'/')}catch{}}
+// Localization is a hint only. Explicit language selection always wins.
+// Language links keep contextual query parameters (e.g. RFQ product/market)
+// and anchors, but never redirect to a value supplied by a query parameter.
+const locales=['en','ru','fa','hi','id','vi','ar'];
+const localeRoot='/TK-Group/';
+const countryLocales=/*TK_COUNTRY_LOCALE_MAP*/{};
+const localeQuery=()=>{const p=new URLSearchParams(location.search);for(const key of ['lang','locale','language'])p.delete(key);return p};
+let manualLocale=false;
+qa('a[data-lang]').forEach(a=>{
+ const locale=a.dataset.lang;if(!locales.includes(locale))return;
+ try{const dest=new URL(a.href,location.href);if(dest.origin===location.origin&&dest.pathname.startsWith(localeRoot+locale+'/')){
+   const current=localeQuery();for(const key of new Set(current.keys())){dest.searchParams.delete(key);for(const value of current.getAll(key))dest.searchParams.append(key,value)}
+   if(location.hash)dest.hash=location.hash;a.href=dest.href;
+ }}catch{}
+ a.addEventListener('click',()=>{manualLocale=true;try{localStorage.setItem('tkgroup_lang',locale)}catch{}});
+});
+function browserLocale(){
+ const prefs=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||''];
+ for(const tag of prefs){
+   const parts=String(tag).split('-');const language=parts[0].toLowerCase();
+   if(locales.includes(language))return language;
+   const region=parts.slice(1).find(p=>/^[A-Za-z]{2}$/.test(p));
+   if(region&&countryLocales[region.toUpperCase()])return countryLocales[region.toUpperCase()];
+ }
+ return 'en';
+}
+if([localeRoot,localeRoot+'index.html','/TK-Group'].includes(location.pathname)&&!/bot|crawl|spider|slurp|bingpreview|facebookexternalhit/i.test(navigator.userAgent||'')){
+ const navigate=locale=>{if(manualLocale||!locales.includes(locale))return;const params=localeQuery().toString();location.replace(localeRoot+locale+'/'+(params?'?'+params:'')+location.hash)};
+ let pref=null;try{pref=localStorage.getItem('tkgroup_lang')}catch{}
+ if(locales.includes(pref))navigate(pref);
+ else{
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),1000);
+  fetch(localeRoot+'locale.php',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:controller.signal})
+   .then(r=>r.ok?r.json():null).then(r=>navigate(r&&locales.includes(r.locale)?r.locale:browserLocale()))
+   .catch(()=>navigate(browserLocale())).finally(()=>clearTimeout(timer));
+ }
+}
 const search=q('#product-search');if(search){search.addEventListener('input',()=>{let term=search.value.trim().toLocaleLowerCase(),n=0;qa('[data-product-card]').forEach(el=>{let found=(q('h3',el)?.textContent+' '+(q('.card-index',el)?.textContent||'')).toLocaleLowerCase().includes(term);el.hidden=!found;if(found)n++});q('#no-results').hidden=n!==0})}
 const map=q('.mapbox');if(map){let btns=qa('[data-route]',map),lines=qa('.route',map);const activate=b=>{const id=b.dataset.route;btns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.route===id)));lines.forEach(x=>x.classList.toggle('active',x.dataset.target===id));q('.mapdetail',map).textContent=b.dataset.detail;qa('[data-map-route]',map).forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.mapRoute===id)))};btns.forEach(b=>b.addEventListener('click',()=>activate(b)));if(btns[0])activate(btns[0]);qa('[data-map-route]',map).forEach(c=>{const fn=()=>{const b=btns.find(x=>x.dataset.route===c.dataset.mapRoute);if(b)activate(b)};c.addEventListener('click',fn);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})})}
 qa('form[data-rfq]').forEach(form=>{let params=new URLSearchParams(location.search);let product=q('[name=product]',form);if(product&&params.has('product')&&Array.from(product.options).some(o=>o.value===params.get('product')))product.value=params.get('product');let country=q('[name=country]',form);if(country&&params.has('market'))country.value=params.get('market').slice(0,80);q('[name=source]',form).value=(params.get('source')||location.pathname).slice(0,300);let type=q('[name=transport]',form),inc=q('[name=incoterms]',form);if(type&&inc){let update=()=>{let marine=type.value==='ship';Array.from(inc.options).forEach(o=>{if(['FOB','CFR','CIF'].includes(o.value))o.disabled=!marine});if(inc.selectedOptions[0]?.disabled)inc.value=''};type.addEventListener('change',update);update()}form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity()||form.dataset.submitting==='true')return;form.dataset.submitting='true';let button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;msg.textContent='';msg.className='status-msg';try{const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'}});const data=await res.json();if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');msg.classList.add('success');msg.textContent=form.dataset.success+' ';const reference=document.createElement('bdi');reference.dir='ltr';reference.textContent=String(data.reference||'');msg.append(reference);let source=q('[name=source]',form).value;form.reset();q('[name=source]',form).value=source;if(type)type.dispatchEvent(new Event('change'));msg.focus()}catch(err){msg.classList.add('error');let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}msg.textContent=Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error;msg.focus()}finally{button.disabled=false;delete form.dataset.submitting}})});

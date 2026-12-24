@@ -1,4 +1,4 @@
-"""Create the deterministic full R005 package from immutable R001.1 and overlay."""
+"""Create the deterministic full package from immutable R001.1 and overlay."""
 from pathlib import Path, PurePosixPath
 from subprocess import run
 import hashlib
@@ -7,14 +7,14 @@ import shutil
 import stat
 import sys
 import zipfile
+from release import RELEASE
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parent
 ARCHIVE = BASE / 'TK-GROUP-EXPORT-R001.1-UNZIP-PUBLIC_HTML.zip'
-OUTPUT = BASE / 'TK-GROUP-EXPORT-R005-FULL-UNZIP-PUBLIC_HTML.zip'
+OUTPUT = BASE / f'TK-GROUP-EXPORT-{RELEASE}-FULL-UNZIP-PUBLIC_HTML.zip'
 ROOT = BASE / 'TK-Group'
 BASE_BLOB = 'cbedf6c4040c08d0b4c2ef74860d5d558ea99615'
-RELEASE = 'R005'
 ALIAS_SOURCE = BASE / 'lowercase-alias'
 ALIAS_PREFIX = 'tk-group/'
 FORBIDDEN_SUFFIXES = {'.sqlite', '.sqlite-wal', '.sqlite-shm', '.sqlite-journal', '.sqlite3', '.sqlite3-wal', '.sqlite3-shm', '.sqlite3-journal', '.db', '.db-wal', '.db-shm', '.db-journal', '.sql', '.pem',
@@ -61,6 +61,7 @@ shutil.copytree(BASE / 'overlay', ROOT, dirs_exist_ok=True)
 for retired in ('oil.webp','wheat.webp'):
     (ROOT / 'assets/img' / retired).unlink(missing_ok=True)
 run([sys.executable, str(HERE / 'build.py')], check=True)
+run([sys.executable, str(HERE / 'build_geoip.py')], check=True)
 
 manifest = {'release': RELEASE, 'status': 'FULL_PACKAGE_HOST_PREFLIGHT_REQUIRED',
             'base': '/TK-Group/', 'base_git_blob': BASE_BLOB, 'files': []}
