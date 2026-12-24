@@ -1,4 +1,4 @@
-# TK GROUP EXPORT — R007 (full package, host preflight required)
+# TK GROUP EXPORT — R008 (full package, host preflight required)
 
 **Адрес:** https://pramio.ru/TK-Group/
 **Репозиторий:** 9163223-maker/pramio-landing
@@ -24,7 +24,7 @@ unset TK_INITIAL_PASSWORD
 Пароль от 14 до 72 байт, не передавать в чат или репозиторий. Вход: /TK-Group/admin.php. Роли admin, manager, editor. Управление заявками, статусами, историей, комментариями, поиск, CSV, загрузка приложенного PDF, создание/отключение пользователей, редактор заголовков, описаний, характеристик. R005 позволяет корректировать тексты, характеристики, фото, публичные PDF, логистические/рыночные пояснения, title и description для каждой существующей локализованной страницы; изменения фиксируются в журнале. Создание новых товарных позиций, изменение структуры страниц, координат карты и маршрутов по-прежнему выполняются пересборкой по подтверждённым данным.
 
 ## Уведомления и email
-Контактный телефон и WhatsApp: +7 921 916 32 23 (подтверждено). Адрес email менеджера и отправителя не предоставлены. В файле **вне public_html** `tkgroup_private/config.php` или переменных окружения задать manager_email / TK_MANAGER_EMAIL и from_email / TK_FROM_EMAIL. Пример приватной конфигурации:
+Контактный телефон и WhatsApp: +7 921 916 32 23 (подтверждено). Адрес email менеджера согласован отдельно для приватной настройки; адрес отправителя и транспорт ещё необходимо подтвердить. В файле **вне public_html** `tkgroup_private/config.php` или переменных окружения задать manager_email / TK_MANAGER_EMAIL и from_email / TK_FROM_EMAIL. Пример приватной конфигурации:
 ```php
 <?php
 return ['manager_email'=>'CONFIRMED_MANAGER_EMAIL','from_email'=>'CONFIRMED_SENDER_EMAIL'];

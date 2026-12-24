@@ -1,2 +1,2 @@
 """Canonical release identifier for generated public pages and package."""
-RELEASE = 'R007'
+RELEASE = 'R008'

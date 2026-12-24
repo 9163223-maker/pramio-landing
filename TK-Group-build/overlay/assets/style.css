@@ -139,3 +139,7 @@ html[dir=rtl] .company-identity dd[dir=ltr]{text-align:right}
 
 /* R007: verified legal identity in the first contact panel and buyer brief. */
 .contact-panel .company-identity{max-width:none;margin:0;border:0;border-radius:0;padding:0;background:transparent}.contact-panel .company-identity h2{font-size:clamp(1.4rem,2.3vw,2rem)}.contact-panel .company-identity dl{grid-template-columns:repeat(2,minmax(0,1fr))}.contact-panel .company-identity dl>div:first-child{grid-column:1/-1}.company-brief{margin-top:20px;padding:14px 0 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.92rem}.company-brief>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.company-brief>div>bdi{font-weight:700}.company-brief>div>span{color:var(--muted)}.company-brief>a{display:inline-flex;align-items:center;min-height:44px;color:var(--forest);font-weight:650;text-decoration:underline;text-underline-offset:3px}@media(max-width:390px){.contact-panel .company-identity dl{grid-template-columns:1fr}.company-brief>div{display:grid;grid-template-columns:1fr}.company-brief{gap:0}}
+
+/* R008: explicit pending RFQ state, with no animated/decorative glyphs. */
+.rfq-form .status-msg.pending { color: var(--forest); font-weight: 650; }
+.rfq-form button[aria-busy="true"] { cursor: wait; }

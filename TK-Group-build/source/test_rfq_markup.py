@@ -23,10 +23,10 @@ BASE=Path(__file__).resolve().parent.parent/'TK-Group'
 catalog=json.loads((BASE/'assets/catalog.json').read_text())
 count=0
 for lang in catalog['languages']:
-    for kind,path in [('buyer','rfq'),('supplier','suppliers')]:
+    for kind,path in [('buyer','rfq'),('buyer','buyers'),('supplier','suppliers')]:
         parser=FormParser();parser.feed((BASE/lang/path/'index.html').read_text())
         assert len(parser.forms)==1,(lang,path,'form count')
-        form=parser.forms[0];inputs=dict((a['name'],(a,details)) for a,details in form['inputs'])
+        form=parser.forms[0];assert form['attrs'].get('data-pending') and form['attrs'].get('data-unconfirmed') and form['attrs']['data-pending']!=form['attrs']['data-unconfirmed'],(lang,path,'RFQ status localization');inputs=dict((a['name'],(a,details)) for a,details in form['inputs'])
         assert len(inputs)==len(form['inputs']),(lang,path,'duplicate inputs')
         assert len(form['details'])==1 and 'open' not in form['details'][0],(lang,path,'optional details initially closed')
         required=[a['name'] for a,details in form['inputs'] if 'required' in a]
@@ -50,4 +50,4 @@ for lang in catalog['languages']:
         aliases=json.loads(parser.body['data-rfq-market-aliases'])
         assert len(markets)==12 and aliases['индия']=='india' and aliases['india']=='india',(lang,path,'market map')
         count+=1
-print(f'Progressive RFQ HTML contract PASS {count} forms (7 languages × buyer/supplier)')
+print(f'Progressive RFQ HTML contract PASS {count} forms (7 languages × RFQ/buyers/suppliers)')

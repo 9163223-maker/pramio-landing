@@ -98,11 +98,16 @@ qa('form[data-rfq]').forEach(form=>{
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!form.reportValidity()||form.dataset.submitting==='true')return;
   form.dataset.submitting='true';
-  const button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;msg.textContent='';msg.className='status-msg';
+  const button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;button.setAttribute('aria-busy','true');msg.className='status-msg pending';msg.textContent=form.dataset.pending||'';
+  const controller=new AbortController();
+  // Attachments may legitimately take longer on an international uplink.
+  const hasAttachment=Boolean(q('[name=attachment]',form)?.files?.length);
+  const deadline=setTimeout(()=>controller.abort(),hasAttachment?120000:45000);
+  let confirmedResponse=false;
   try{
-   const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'}});
-   const data=await res.json();if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');
-   msg.classList.add('success');msg.textContent=form.dataset.success+' ';
+   const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'},signal:controller.signal});
+   const data=await res.json();confirmedResponse=typeof data?.ok==='boolean';if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');
+   msg.className='status-msg success';msg.textContent=form.dataset.success+' ';
    const reference=document.createElement('bdi');reference.dir='ltr';reference.textContent=String(data.reference||'');msg.append(reference);
    const originalSource=source.value,originalMarket=market?.value||'';
    form.reset();source.value=originalSource;if(product)product.value=initialProduct;setMarket(originalMarket);
@@ -110,9 +115,10 @@ qa('form[data-rfq]').forEach(form=>{
    const optional=q('details[data-rfq-details]',form);if(optional)optional.open=false;
    msg.focus();
   }catch(err){
-   msg.classList.add('error');let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}
-   msg.textContent=Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error;msg.focus();
-  }finally{button.disabled=false;delete form.dataset.submitting}
+   msg.className='status-msg error';let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}
+   // An interrupted or malformed response is an unknown outcome, not a proven rejection.
+   msg.textContent=!confirmedResponse||err.name==='AbortError'?(form.dataset.unconfirmed||form.dataset.error):(Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error);msg.focus();
+  }finally{clearTimeout(deadline);button.disabled=false;button.removeAttribute('aria-busy');delete form.dataset.submitting}
  });
 });
 // Static-host compatibility only: the PHP renderer and JSON endpoint produce

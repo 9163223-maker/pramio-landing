@@ -3,7 +3,7 @@ from rfq import fields,market_aliases
 from quality import *
 from commercial import commercial
 from release import RELEASE
-from land import LAND_PATH
+from map_export import map_markup
 from pathlib import Path
 from html import escape as E
 import json,datetime,urllib.parse as U
@@ -94,22 +94,8 @@ def gridmethods(l,t):return cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTO
 def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=MARKET_CHECKS[l][MARKETS.index(m)]) for m in MARKETS],'four')
 def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['potential']) for i,r in enumerate(REGIONS)],'four')
 def mapview(l,t):
- labels=DESTS[l].split('|'); color={'sea':'#73b7d8','rail':'#d9ac69','road':'#b1dbab','multi':'#eee4cd'}
- def xy(lon,lat):return ((lon-15)*6.0+15,(64-lat)*4.2+15)
- # Natural Earth public-domain land geometry, with longitude/latitude grid. No political boundaries or itinerary claims.
- svg='<svg viewBox="0 0 650 340" role="group" aria-label="'+h(t['potential'])+'"><rect width="650" height="340" rx="10" fill="#10352b"/><path class="land" fill="#35624d" fill-rule="evenodd" d="'+LAND_PATH+'"/>'
- for lon in range(20,121,20):
-  x,_=xy(lon,0);svg+=f'<line x1="{x}" x2="{x}" y1="10" y2="330" stroke="#527467" stroke-dasharray="2 6"/><text x="{x}" y="14" fill="#c4d3ca" font-size="10" text-anchor="{"end" if lon==120 else "start"}">{lon}°E</text>'
- for lat in range(0,61,20):
-  _,y=xy(20,lat);svg+=f'<line x1="10" x2="640" y1="{y}" y2="{y}" stroke="#527467" stroke-dasharray="2 6"/><text x="12" y="{y-3}" fill="#c4d3ca" font-size="10">{lat}°N</text>'
- for i,(rid,mode,coords) in enumerate(ROUTES):
-  x,y=xy(*coords[-1]);svg+=f'<circle class="mapdot route {mode}" tabindex="0" role="button" aria-pressed="false" aria-label="{h(labels[i])}" data-target="{rid}" data-map-route="{rid}" cx="{x:.1f}" cy="{y:.1f}" r="6"/>'
- for lon,lat,key in [(34.1,44.95,'simferopol'),(39,45,'krasnodar'),(39.7,47.2,'rostov'),(30.3,59.9,'saint-petersburg')]:
-  x,y=xy(lon,lat);svg+=f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff" stroke="#173e32" stroke-width="2"><title>{h(t['regions'][key])}</title></circle>'
- svg+='</svg>'
- legend='<div class="maplegend">'+''.join(f'<span class="legend"><i class="line" style="--c:{color[m]}"></i>{h(t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[m]])}</span>' for m in color)+'</div>'
- buttons='<div class="maplinks">'+''.join(f'<button type="button" data-route="{rid}" aria-pressed="false" data-detail="{h(labels[i]+" · "+t["methods"][{"sea":"ship","rail":"hopper","road":"truck","multi":"container"}[mode]]+" · "+t["routing"])}">{h(labels[i])}</button>' for i,(rid,mode,coords) in enumerate(ROUTES))+'</div>'
- return '<div class="mapbox"><p class="map-note">'+h(MAP_NOTE[l])+'</p>'+legend+svg+'<p class="map-credit">Natural Earth · 1:110m</p>'+buttons+'<div class="mapdetail" aria-live="polite">'+h(MAP_NOTE[l])+' '+h(t['routing'])+'</div></div>'
+ return map_markup(l,t,ROUTES,DESTS[l].split('|'))
+
 def steps(l,t):
  photos=['hero','lab','cleaning','preparation','fibc','container','', 'ship','']
  return '<div class="processgrid">'+''.join(f'<details class="step">{img(photos[i],n) if photos[i] else ""}<summary><span class="num">{i+1}</span>{h(n)}</summary><p>{h((DESC[l][0],t["spec"],DESC[l][11],DESC[l][11],t["pack"],t["transport"],DESC[l][9],t["routing"],t["buyer_intro"])[i])}</p></details>' for i,n in enumerate(t['process_list']))+'</div>'
@@ -231,14 +217,17 @@ def page(l,t,path):
 
 def render(l,path):
  t=locale(l);title,body=page(l,t,path);canonical=ORIGIN+link(l,path); desc=seo_desc(l,t,path,title)
+ # Qualify identically spelled geography with localized section context (EN/ID/VI).
+ seo_title=title+' · '+t['pages'][path.split('/')[0]] if path.startswith(('markets/','presence/')) else title
  if 'data-cms-document' not in body:body+='<div class="wrap cms-doc-slot">'+cms_slots(t)+'</div>'
  og=ORIGIN+BASE+'assets/img/hero.webp'
  if path.startswith('products/') and path.split('/')[1] in PRODUCT_PHOTOS:og=ORIGIN+BASE+'assets/img/'+PRODUCT_PHOTOS[path.split('/')[1]]+'.webp'
  alternates=''.join(f'<link rel="alternate" hreflang="{x}" href="{ORIGIN+link(x,path)}">' for x in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{ORIGIN+link("en",path)}">'
  schema={'@context':'https://schema.org','@type':'Organization','name':'TK GROUP','url':ORIGIN+BASE,'telephone':'+79219163223'}
  robots='<meta name="robots" content="noindex,follow">' if path in LOW_VALUE else ''
+ map_assets=f'<link rel="stylesheet" href="{BASE}assets/export-map.css?v={RELEASE}"><script src="{BASE}assets/export-map.js?v={RELEASE}" defer></script>' if path in ("","logistics","presence","markets") else ""
  # schema JSON is data not executable; all input authored
- return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg?v={RELEASE}"><link rel="stylesheet" href="{BASE}assets/style.css?v={RELEASE}"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v={RELEASE}" defer></script></head><body data-rfq-market-aliases="{h(json.dumps(market_aliases(),ensure_ascii=False))}" data-rfq-markets="{h(json.dumps(t["markets_list"],ensure_ascii=False))}"><a class="skip" href="#main">{h(SKIP[l])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t,path)}</body></html>'
+ return f'<!doctype html><html lang="{l}" dir="{"rtl" if l in ("fa","ar") else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{h(seo_title)} | TK GROUP</title>{robots}<meta name="description" content="{h(desc)}"><link rel="canonical" href="{canonical}">{alternates}<meta property="og:title" content="{h(seo_title)} | TK GROUP"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{canonical}"><meta property="og:type" content="website"><meta property="og:image" content="{og}"><meta name="theme-color" content="#0c3028"><link rel="icon" href="{BASE}assets/favicon.svg?v={RELEASE}"><link rel="stylesheet" href="{BASE}assets/style.css?v={RELEASE}"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False).replace("<","\\u003c")}</script><script src="{BASE}assets/app.js?v={RELEASE}" defer></script>{map_assets}</head><body data-rfq-market-aliases="{h(json.dumps(market_aliases(),ensure_ascii=False))}" data-rfq-markets="{h(json.dumps(t["markets_list"],ensure_ascii=False))}"><a class="skip" href="#main">{h(SKIP[l])}</a>{nav(l,t,path)}<main id="main">{body}</main>{footer(l,t,path)}</body></html>'
 def build():
  urls=[]
  for l in LANGS:

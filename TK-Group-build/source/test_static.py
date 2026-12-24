@@ -25,10 +25,10 @@ for lang in LANGS:
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
   if not baseline:
-   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007'):
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008'):
     check(len(doc.xpath('//footer//a[@href="https://db-ip.com/"]'))==1,'required DB-IP attribution')
     check(len(doc.xpath('//details[contains(concat(" ",normalize-space(@class)," ")," lang ")]//a[@data-lang]'))==7,'seven language choices')
-   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R007':
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R007','R008'):
     check(len(doc.xpath('//footer//h2[@class="footer-heading"]'))==3,'footer section heading hierarchy')
    previous=0
    for e in doc.xpath('//main//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]'):
@@ -54,7 +54,8 @@ for lang in LANGS:
   check(alt=={**{a:ORIGIN+BASE+a+'/'+(r+'/' if r else '') for a in LANGS},'x-default':ORIGIN+BASE+'en/'+(r+'/' if r else '')},'hreflang targets')
   desc=doc.xpath('//meta[@name="description"]/@content')
   check(len(desc)==1 and bool(desc[0].strip()),'description missing')
-  descs.extend(desc);titles.extend(doc.xpath('//title/text()'))
+  descs.extend(desc);page_titles=doc.xpath('//head/title/text()');check(len(page_titles)==1 and bool(page_titles[0].strip()),'document title');titles.extend(page_titles)
+  if not baseline:check(doc.xpath('//meta[@property="og:title"]/@content')==page_titles,'document and Open Graph title consistency')
   noindex='noindex' in ' '.join(doc.xpath('//meta[@name="robots"]/@content'))
   check(noindex==(r in LOW_VALUE),'index intent')
   if not noindex:indexable.add(expected)
@@ -112,7 +113,7 @@ for lang in LANGS:
   if r.startswith('products/'):
    products+=1;k=r.split('/')[1]
    check(bool(doc.xpath('//a[contains(@href,"?product=")]')),'product RFQ')
-   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007'):
+   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008'):
     from urllib.parse import urlsplit,parse_qs
     rfqs=[x for x in doc.xpath('//a/@href') if urlsplit(x).path==BASE+lang+'/rfq/']
     check(len(rfqs)>=4 and all(parse_qs(urlsplit(x).query).get('product')==[k] and parse_qs(urlsplit(x).query).get('source')==[r] for x in rfqs),'every product quote action retains SKU/source')
@@ -127,6 +128,20 @@ for lang in LANGS:
    check(actual==([BASE+'assets/img/'+PRODUCT_PHOTOS[k]+'.webp'] if k in PRODUCT_PHOTOS else []),'wrong product photo')
    check(len(doc.xpath('//*[@class="terms-grid"]/div'))==2,'Incoterms grouping')
    check(bool(doc.xpath('//*[@class="photo-note"]')),'photo disclaimer')
+  export_maps=doc.xpath('//*[@data-export-map]')
+  map_js=doc.xpath('//script[contains(@src,"export-map.js")]')
+  map_css=doc.xpath('//link[contains(@href,"export-map.css")]')
+  if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R008':
+   check((ROOT/'assets/export-map.js').is_file() and (ROOT/'assets/export-map.css').is_file(),'export map assets exist')
+   has_map=r in ('','logistics','presence','markets')
+   check(len(export_maps)==len(map_js)==len(map_css)==int(has_map),'map assets scoped to geography pages')
+   if has_map:
+    b=export_maps[0]
+    check(set(b.xpath('.//*[@data-map-filter]/@data-map-filter'))=={'all','ports','land','markets'},'map filter categories')
+    groups={g:set(b.xpath('.//*[@data-map-route and @data-map-group="'+g+'"]/@data-map-route')) for g in ('ports','land','markets')}
+    check(groups=={'ports':{'saint-petersburg','novorossiysk','vladivostok'},'land':{'astara','galaba','saryagash','samur'},'markets':{'mundra','jebel-ali','jakarta','colombo','chattogram','vietnam'}},'geography point categories')
+    check(sorted(b.xpath('.//canvas[@aria-hidden="true" and @hidden]/@class'))==['export-map-gl','export-map-gpu'] and len(b.xpath('.//canvas'))==2,'progressive SVG fallback')
+    check(not b.xpath('.//*[@data-map-route and @hidden]'),'map controls visible without WebGL/JS')
   for box in doc.xpath('//*[@class="mapbox"]'):
    maps+=1
    check(len(box.xpath('.//*[@class="land"]/@d'))==1 and len(box.xpath('.//*[@class="land"]/@d')[0])>10000,'geographic base layer')
@@ -155,7 +170,7 @@ if not baseline:
   svg=etree.parse(str(candidates[0]));r=svg.getroot()
   if not r.get('viewBox') or svg.xpath('//*[local-name()="script" or local-name()="foreignObject"]'):errors.append('unsafe/invalid identity SVG: '+name)
   if any(v.startswith(('http:','https:','//')) for v in svg.xpath('//@*[local-name()="href"]')):errors.append('external resource in identity SVG: '+name)
- for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*Path(__file__).parent.glob('commercial.py'),*Path(__file__).parent.glob('rfq.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
+ for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*Path(__file__).parent.glob('commercial.py'),*Path(__file__).parent.glob('rfq.py'),*Path(__file__).parent.glob('map_export.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
   txt=unescape(file.read_text())
   # JS/code point escapes and CSS pseudo-content escapes (not normal prose).
   txt=re.sub(r'\\u\{([0-9a-fA-F]{4,6})\}|\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1) or m.group(2),16)),txt)

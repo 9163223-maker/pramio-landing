@@ -8,6 +8,17 @@ import json,unicodedata
 from functools import lru_cache
 from content import LANGS,MARKETS,locale
 
+# A delayed/aborted response does not establish whether the server registered a request.
+SUBMIT_STATE={
+'en':('Sending your request. Please wait.','Registration could not be confirmed. Your entries are retained. Retry with the same details, or contact us by WhatsApp.'),
+'ru':('Отправляем заявку. Пожалуйста, подождите.','Не удалось подтвердить регистрацию. Данные сохранены в форме. Повторите с теми же данными или свяжитесь с нами по WhatsApp.'),
+'fa':('در حال ارسال درخواست؛ لطفاً منتظر بمانید.','ثبت درخواست تأیید نشد. اطلاعات فرم حفظ شده است. با همان اطلاعات دوباره تلاش کنید یا از طریق واتس‌اپ تماس بگیرید.'),
+'hi':('आपका अनुरोध भेजा जा रहा है। कृपया प्रतीक्षा करें।','अनुरोध का पंजीकरण सुनिश्चित नहीं हो सका। आपकी जानकारी फ़ॉर्म में बनी हुई है। उसी जानकारी से दोबारा प्रयास करें या WhatsApp पर संपर्क करें।'),
+'id':('Permintaan sedang dikirim. Harap tunggu.','Pendaftaran permintaan belum dapat dikonfirmasi. Data formulir tetap tersimpan. Coba lagi dengan data yang sama atau hubungi kami via WhatsApp.'),
+'vi':('Đang gửi yêu cầu. Vui lòng chờ.','Chưa thể xác nhận việc đăng ký yêu cầu. Thông tin vẫn còn trong biểu mẫu. Hãy thử lại với cùng thông tin hoặc liên hệ qua WhatsApp.'),
+'ar':('جارٍ إرسال طلبك. يرجى الانتظار.','تعذّر تأكيد تسجيل الطلب. بقيت البيانات في النموذج. أعد المحاولة بالبيانات نفسها أو تواصل معنا عبر واتساب.')
+}
+
 BASE='/TK-Group/'
 COPY={
 'en':{
@@ -84,7 +95,7 @@ def fields(l,t,supplier=False,market=''):
     detail=f'<details class="rfq-details full" data-rfq-details><summary><span>{h(detail_title)}</span></summary><div class="rfq-details-body"><p class="muted small">{h(detail_hint)}</p><div class="form-grid">{"".join(optional)}</div></div></details>'
     body=context+group(c['supplier_goods'] if supplier else c['goods'],goods)+group(c['contact'],contacts)+detail
     return (
-        f'<form class="form-grid rfq-form" data-rfq data-success="{h(t["success"])}" data-error="{h(t["error"])}" data-errors="{h(json.dumps(errors,ensure_ascii=False))}" action="{BASE}api.php" method="post" enctype="multipart/form-data">'
+        f'<form class="form-grid rfq-form" data-rfq data-pending="{h(SUBMIT_STATE[l][0])}" data-unconfirmed="{h(SUBMIT_STATE[l][1])}" data-success="{h(t["success"])}" data-error="{h(t["error"])}" data-errors="{h(json.dumps(errors,ensure_ascii=False))}" action="{BASE}api.php" method="post" enctype="multipart/form-data">'
         f'<input type="hidden" name="kind" value="{"supplier" if supplier else "buyer"}"><input type="hidden" name="language" value="{l}"><input type="hidden" name="source" value="">'
         f'<div class="honey" aria-hidden="true"><label>{h(t["select"])}<input name="website" tabindex="-1" autocomplete="off"></label></div>'
         f'{body}<div class="full"><label class="consent"><input type="checkbox" name="consent" value="1" required><span>{h(t["consent"])} <a href="{BASE+l+"/privacy/"}" style="text-decoration:underline">{h(t["privacy"])}</a></span></label></div>'
