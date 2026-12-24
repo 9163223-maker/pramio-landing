@@ -35,3 +35,17 @@ input[type=file]{overflow:hidden}
 .spec-focused{max-width:800px;margin-inline:auto}.spec-note{margin:0 0 12px}.spec-focused .photo-note{margin-top:16px}
 @media(max-width:510px){.floatwa{display:none}.footer{padding-bottom:30px}}
 @media(min-width:1025px) and (max-width:1360px){.header .button{display:none}}
+
+/* R002 final navigation: allow natural word wrapping, never split menu labels. */
+@media(min-width:1201px){
+ .header .wrap{max-width:1540px;padding-inline:clamp(24px,3vw,48px);gap:18px}
+ .header .nav{gap:clamp(12px,1.3vw,20px);justify-content:center}
+ .header .nav a{min-width:min-content;overflow-wrap:normal;word-break:normal}
+}
+@media(min-width:1201px) and (max-width:1599px){.header .button{display:none}}
+@media(min-width:1025px) and (max-width:1200px){
+ .header .wrap{min-height:64px;gap:10px}
+ .mobile-toggle{display:inline-flex;min-height:44px;min-width:44px;align-items:center;justify-content:center}
+ .nav{position:absolute;inset-inline:0;top:100%;display:none;background:white;border-bottom:1px solid var(--line);padding:16px;box-shadow:var(--shadow);max-height:70vh;overflow-y:auto;align-items:stretch;flex-direction:column}
+ .nav.open{display:flex}.nav a{padding:12px;border-bottom:1px solid var(--line)}
+}
