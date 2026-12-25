@@ -46,16 +46,10 @@ def materialize():
                 raise ValueError('GeoIP data ordering/format')
             previous = packed
         (OUT/item['file']).write_bytes(binary)
-    # One canonical map feeds both server lookup and browser region fallback.
+    # One canonical server map; browser language preference does not infer IP country.
     mapping = json.loads((OUT.parent/'locale-map.json').read_text())
     if not isinstance(mapping,dict) or not mapping or any(not re.fullmatch(r'[A-Z]{2}',k) or v not in {'en','ru','fa','hi','id','vi','ar'} for k,v in mapping.items()):
         raise ValueError('Invalid canonical country-to-locale map')
-    app = OUT.parent.parent/'assets'/'app.js'
-    script = app.read_text()
-    marker = 'const countryLocales=/*TK_COUNTRY_LOCALE_MAP*/{};'
-    if script.count(marker)!=1:
-        raise ValueError('Missing or duplicate canonical locale map marker')
-    app.write_text(script.replace(marker,'const countryLocales='+json.dumps(mapping,ensure_ascii=True,separators=(',',':'),sort_keys=True)+';'))
     # Deploy only data + provenance, no duplicate source chunks.
     provenance = {k:v for k,v in manifest.items() if k!='families'}
     provenance['families'] = {k:{field:value for field,value in v.items() if field!='chunks'} for k,v in manifest['families'].items()}

@@ -6,7 +6,7 @@ const end=app.indexOf("const search=q('#product-search')");
 assert.ok(end>0,'localized module boundary');
 const code=app.slice(0,end);
 const map=JSON.parse(fs.readFileSync('TK-Group/ops/locale-map.json','utf8'));
-const embedded=JSON.parse(code.match(/const countryLocales=(\{[^\n]*\});/)[1]);assert.deepEqual(embedded,map);
+assert.deepEqual([map.RU,map.IR,map.IN,map.ID,map.VN,map.AE],['ru','fa','hi','id','vi','ar']);assert.ok(!code.includes('countryLocales='),'no duplicated browser country map');
 let tests=1;
 function scenario({path='/TK-Group/',pref=null,language='en-US',agent='Mozilla/5.0',result=null,reject=false,manual=null,query='',hash=''}) {
  let redirected=null,calls=0,written=null,manualHandler;const linkLang=manual||'ar';
@@ -29,11 +29,13 @@ function scenario({path='/TK-Group/',pref=null,language='en-US',agent='Mozilla/5
  x=await scenario({path:'/TK-Group/en/rfq/',pref:'ru',manual:'ar',query:'?product=wheat-3&market=Iran&source=%2Fqa',hash:'#main'});
  assert.deepEqual([x.redirected,x.calls,x.written,x.link],[null,0,'ar','http://localhost:8773/TK-Group/ar/rfq/?product=wheat-3&market=Iran&source=%2Fqa#main']);tests++;
  x=await scenario({manual:'id',result:{locale:'fa'}});assert.deepEqual([x.redirected,x.calls,x.written],[null,1,'id']);tests++;
- for(const [language,locale] of [['mr-IN','hi'],['de-DE','en'],['ru-RU','ru'],['kk-KZ','ru'],['uz-UZ','ru'],['en-IN','en']]){
-  x=await scenario({language,result:{country:null,locale:null}});assert.deepEqual([x.redirected,x.calls,x.written],['/TK-Group/'+locale+'/',1,null]);tests++;
+ for(const [language,locale] of [['mr-IN','ru'],['de-DE','ru'],['ru-RU','ru'],['kk-KZ','ru'],['uz-UZ','ru'],['en-IN','ru']]){
+  x=await scenario({language,result:{country:null,locale:null}});assert.deepEqual([x.redirected,x.calls,x.written],['/TK-Group/'+locale+'/',language==='ru-RU'?0:1,null]);tests++;
  }
+ x=await scenario({language:'ru-RU',result:{country:'US',locale:'en'}});assert.deepEqual([x.redirected,x.calls],['/TK-Group/ru/',0]);tests++;
+ x=await scenario({language:'ru-RU',pref:'fa',result:{locale:'en'}});assert.deepEqual([x.redirected,x.calls],['/TK-Group/fa/',0]);tests++;
  x=await scenario({agent:'Googlebot/2.1',result:{locale:'fa'}});assert.deepEqual([x.redirected,x.calls],[null,0]);tests++;
- x=await scenario({language:'vi-VN',result:{locale:'https://evil.invalid/'}});assert.equal(x.redirected,'/TK-Group/vi/');tests++;
- x=await scenario({language:'fa-IR',reject:true});assert.equal(x.redirected,'/TK-Group/fa/');tests++;
- console.log('Generated locale JavaScript unit PASS '+tests+' scenarios, canonical mapping identical');
+ x=await scenario({language:'vi-VN',result:{locale:'https://evil.invalid/'}});assert.equal(x.redirected,'/TK-Group/ru/');tests++;
+ x=await scenario({language:'fa-IR',reject:true});assert.equal(x.redirected,'/TK-Group/ru/');tests++;
+ console.log('Generated locale JavaScript unit PASS '+tests+' scenarios, canonical server country map and browser preference');
 })().catch(e=>{console.error(e);process.exit(1)});

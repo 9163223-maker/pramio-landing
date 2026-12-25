@@ -51,7 +51,7 @@ for lang in LANGS:
   expected=ORIGIN+BASE+lang+'/'+(r+'/' if r else '')
   check(doc.xpath('//link[@rel="canonical"]/@href')==[expected],'canonical')
   alt={e.get('hreflang'):e.get('href') for e in doc.xpath('//link[@rel="alternate"]')}
-  check(alt=={**{a:ORIGIN+BASE+a+'/'+(r+'/' if r else '') for a in LANGS},'x-default':ORIGIN+BASE+'en/'+(r+'/' if r else '')},'hreflang targets')
+  check(alt=={**{a:ORIGIN+BASE+a+'/'+(r+'/' if r else '') for a in LANGS},'x-default':ORIGIN+BASE+('ru' if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R009' else 'en')+'/'+(r+'/' if r else '')},'hreflang targets')
   desc=doc.xpath('//meta[@name="description"]/@content')
   check(len(desc)==1 and bool(desc[0].strip()),'description missing')
   descs.extend(desc);page_titles=doc.xpath('//head/title/text()');check(len(page_titles)==1 and bool(page_titles[0].strip()),'document title');titles.extend(page_titles)
@@ -181,6 +181,7 @@ if not baseline:
 if not baseline and (ROOT/'ops/manifest.json').exists():
  release=json.loads((ROOT/'ops/manifest.json').read_text())['release']
  if release=='R009':
+  if (ROOT/'index.html').read_bytes()!=(ROOT/'ru/index.html').read_bytes():errors.append('Russian default root differs from Russian home')
   admin=(ROOT/'admin.php').read_text();ops=(ROOT/'ops/README.md').read_text()
   if f'assets/style.css?v={release}' not in admin or f'aria-label="Версия">{release}</span>' not in admin or '__TK_RELEASE__' in admin or f'# TK GROUP EXPORT — {release}' not in ops:errors.append('release/admin CSS key and deployment guide mismatch')
 print(json.dumps({'pages':pages,'indexed':len(indexable),'unique_descriptions':len(set(descs)),'unique_titles':len(set(titles)),'internal_link_checks':links,'image_tags':images,'forms':forms,'product_pages':products,'specification_fields':dict(spec_count),'interactive_maps':maps,'errors':errors[:50],'error_count':len(errors)},ensure_ascii=False,indent=2))

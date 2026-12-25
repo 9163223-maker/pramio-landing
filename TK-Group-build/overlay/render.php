@@ -6,7 +6,7 @@ tk_http_headers();
 if(!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true)){header('Allow: GET, HEAD');http_response_code(405);exit;}
 $path=parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
 $root=in_array($path,['/TK-Group/','/TK-Group/index.html'],true);
-if($root){$lang='en';$page='';}
+if($root){$lang='__TK_DEFAULT_LOCALE__';$page='';}
 elseif(is_string($path)&&preg_match('~^/TK-Group/(en|ru|fa|hi|id|vi|ar)/((?:[a-z0-9-]+/)*)(?:index\.html)?$~D',$path,$parts)){$lang=$parts[1];$page=rtrim($parts[2],'/');}
 else{http_response_code(404);exit;}
 try{

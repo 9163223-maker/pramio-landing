@@ -2,7 +2,7 @@ from content import *
 from rfq import fields,market_aliases
 from quality import *
 from commercial import commercial
-from release import RELEASE
+from release import RELEASE, DEFAULT_LOCALE
 from map_export import map_markup
 from catalog_ux import search_aliases,search_markup
 from pathlib import Path
@@ -223,7 +223,7 @@ def render(l,path):
  if 'data-cms-document' not in body:body+='<div class="wrap cms-doc-slot">'+cms_slots(t)+'</div>'
  og=ORIGIN+BASE+'assets/img/hero.webp'
  if path.startswith('products/') and path.split('/')[1] in PRODUCT_PHOTOS:og=ORIGIN+BASE+'assets/img/'+PRODUCT_PHOTOS[path.split('/')[1]]+'.webp'
- alternates=''.join(f'<link rel="alternate" hreflang="{x}" href="{ORIGIN+link(x,path)}">' for x in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{ORIGIN+link("en",path)}">'
+ alternates=''.join(f'<link rel="alternate" hreflang="{x}" href="{ORIGIN+link(x,path)}">' for x in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{ORIGIN+link(DEFAULT_LOCALE,path)}">'
  schema={'@context':'https://schema.org','@type':'Organization','name':'TK GROUP','url':ORIGIN+BASE,'telephone':'+79219163223'}
  robots='<meta name="robots" content="noindex,follow">' if path in LOW_VALUE else ''
  map_assets=f'<link rel="stylesheet" href="{BASE}assets/export-map.css?v={RELEASE}"><script src="{BASE}assets/export-map.js?v={RELEASE}" defer></script>' if path in ("","logistics","presence","markets") else ""
@@ -235,8 +235,8 @@ def build():
   for p in ALL:
    file=ROOT/l/p/'index.html';file.parent.mkdir(parents=True,exist_ok=True);file.write_text(render(l,p),encoding='utf-8')
    if p not in LOW_VALUE:urls.append(ORIGIN+link(l,p))
- # Root static and language preference; canonical EN
- (ROOT/'index.html').write_text(render('en','').replace(f'href="{ORIGIN+link("en")}"',f'href="{ORIGIN+link("en")}"',1),encoding='utf-8')
+ # Root static and canonical default locale
+ (ROOT/'index.html').write_text(render(DEFAULT_LOCALE,''),encoding='utf-8')
  (ROOT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+h(x)+'</loc></url>' for x in urls)+'</urlset>')
  (ROOT/'robots.txt').write_text('# This subdirectory file is NOT the domain robots.txt. See ops/README.md.\n# Sitemap: '+ORIGIN+BASE+'sitemap.xml\n')
  (ROOT/'assets/catalog.json').write_text(json.dumps({'products':PRODS,'methods':METHODS,'languages':list(LANGS),'pages':ALL},ensure_ascii=False))

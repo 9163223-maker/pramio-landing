@@ -6,7 +6,6 @@ const toggle=q('.mobile-toggle'),nav=q('.nav');
 // and anchors, but never redirect to a value supplied by a query parameter.
 const locales=['en','ru','fa','hi','id','vi','ar'];
 const localeRoot='/TK-Group/';
-const countryLocales=/*TK_COUNTRY_LOCALE_MAP*/{};
 const localeQuery=()=>{const p=new URLSearchParams(location.search);for(const key of ['lang','locale','language'])p.delete(key);return p};
 let manualLocale=false;
 qa('a[data-lang]').forEach(a=>{
@@ -17,25 +16,18 @@ qa('a[data-lang]').forEach(a=>{
  }}catch{}
  a.addEventListener('click',()=>{manualLocale=true;try{localStorage.setItem('tkgroup_lang',locale)}catch{}});
 });
-function browserLocale(){
- const prefs=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||''];
- for(const tag of prefs){
-   const parts=String(tag).split('-');const language=parts[0].toLowerCase();
-   if(locales.includes(language))return language;
-   const region=parts.slice(1).find(p=>/^[A-Za-z]{2}$/.test(p));
-   if(region&&countryLocales[region.toUpperCase()])return countryLocales[region.toUpperCase()];
- }
- return 'en';
-}
+const defaultLocale='__TK_DEFAULT_LOCALE__';
 if([localeRoot,localeRoot+'index.html','/TK-Group'].includes(location.pathname)&&!/bot|crawl|spider|slurp|bingpreview|facebookexternalhit/i.test(navigator.userAgent||'')){
  const navigate=locale=>{if(manualLocale||!locales.includes(locale))return;const params=localeQuery().toString();location.replace(localeRoot+locale+'/'+(params?'?'+params:'')+location.hash)};
  let pref=null;try{pref=localStorage.getItem('tkgroup_lang')}catch{}
  if(locales.includes(pref))navigate(pref);
+ // The browser's primary Russian language is independent of a VPN exit IP.
+ else if(/^ru(?:-|$)/i.test(String(navigator.languages?.[0]||navigator.language||'')))navigate('ru');
  else{
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),1000);
   fetch(localeRoot+'locale.php',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:controller.signal})
-   .then(r=>r.ok?r.json():null).then(r=>navigate(r&&locales.includes(r.locale)?r.locale:browserLocale()))
-   .catch(()=>navigate(browserLocale())).finally(()=>clearTimeout(timer));
+   .then(r=>r.ok?r.json():null).then(r=>navigate(r&&locales.includes(r.locale)?r.locale:defaultLocale))
+   .catch(()=>navigate(defaultLocale)).finally(()=>clearTimeout(timer));
  }
 }
 // Progressive catalogue search: use existing translations, not invented product codes.

@@ -31,20 +31,26 @@ const run=async()=>{
   await menu(p,'vi');await pathIs(p,'vi/rfq/');u=new URL(p.url());
   pass(u.searchParams.get('market')==='india'&&u.searchParams.get('source')==='/qa'&&u.hash==='#main'&&await p.locator('[name=product]').inputValue()==='wheat-3'&&await p.locator('[name=market_context]').inputValue()==='india'&&await p.locator('[name=country]').inputValue()===''&&await p.locator('[name=destination]').inputValue()===''&&await p.locator('[data-rfq-market-context]').isVisible(),'manual RFQ language switch keeps product market/source and hash');
   await c.close();
-  for(const [locale,expected] of [['mr-IN','hi'],['de-DE','en'],['ru-RU','ru'],['kk-KZ','ru'],['uz-UZ','ru']]){
+  for(const [locale,expected] of [['mr-IN','ru'],['de-DE','ru'],['ru-RU','ru'],['kk-KZ','ru'],['uz-UZ','ru']]){
    const cx=await browser.newContext({locale});const page=await cx.newPage();const requests=watch(page);
    await gotoLocale(page,local);await pathIs(page,expected+'/');
-   pass(requests()===1&&await page.evaluate(()=>localStorage.getItem('tkgroup_lang'))===null,'browser fallback '+locale+' -> '+expected);
+   pass(requests()===(locale==='ru-RU'?0:1)&&await page.evaluate(()=>localStorage.getItem('tkgroup_lang'))===null,'browser fallback '+locale+' -> '+expected);
    await cx.close();
   }
+  // Foreign VPN exit: trusted country IR, Russian language still wins.
+  const vpn=await browser.newContext({locale:'ru-RU',viewport:{width:390,height:844}});const vp=await vpn.newPage();const vc=watch(vp);
+  await gotoLocale(vp,trusted,'?source=vpn#main');await pathIs(vp,'ru/');
+  pass(vc()===0&&new URL(vp.url()).searchParams.get('source')==='vpn','Russian primary browser language wins foreign VPN country');
+  await menu(vp,'en');await pathIs(vp,'en/');await gotoLocale(vp,trusted);await pathIs(vp,'en/');
+  pass(vc()===0&&await vp.evaluate(()=>localStorage.getItem('tkgroup_lang'))==='en','explicit English choice wins Russian browser and VPN country');await vpn.close();
   const bot=await browser.newContext({userAgent:'Googlebot/2.1'});const bp=await bot.newPage();const bc=watch(bp);
   await gotoLocale(bp,trusted);await bp.waitForTimeout(1300);
   pass(new URL(bp.url()).pathname==='/TK-Group/'&&bc()===0,'crawler remains on canonical root without country lookup');
   await bot.close();
   const fail=await browser.newContext({locale:'vi-VN'});const fp=await fail.newPage();
   await fp.route('**/locale.php',route=>route.fulfill({status:200,contentType:'application/json',body:'{"country":"RU","locale":"https://evil.invalid/","source":"server"}'}));
-  await gotoLocale(fp,trusted,'?source=%2Fqa#main');await pathIs(fp,'vi/');
-  pass(new URL(fp.url()).origin===new URL(trusted).origin&&new URL(fp.url()).hash==='#main','invalid locale response fails to browser locale, never external redirect');
+  await gotoLocale(fp,trusted,'?source=%2Fqa#main');await pathIs(fp,'ru/');
+  pass(new URL(fp.url()).origin===new URL(trusted).origin&&new URL(fp.url()).hash==='#main','invalid locale response falls back to Russian, never external redirect');
   await fail.close();
   const race=await browser.newContext({locale:'en-US',viewport:{width:1600,height:900}});const rp=await race.newPage();
   await rp.route('**/locale.php',async route=>{await new Promise(r=>setTimeout(r,800));try{await route.fulfill({status:200,contentType:'application/json',body:'{"country":"IR","locale":"fa","source":"server"}'})}catch{}});

@@ -7,7 +7,7 @@ import shutil
 import stat
 import sys
 import zipfile
-from release import RELEASE
+from release import RELEASE, DEFAULT_LOCALE
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parent
@@ -62,6 +62,11 @@ for rel,count in [('admin.php',2),('ops/README.md',1)]:
     content=template.read_text()
     if content.count('__TK_RELEASE__')!=count:raise RuntimeError('Unexpected release template: '+rel)
     template.write_text(content.replace('__TK_RELEASE__',RELEASE))
+for rel in ('assets/app.js','render.php'):
+    template=ROOT/rel
+    content=template.read_text()
+    if content.count('__TK_DEFAULT_LOCALE__')!=1:raise RuntimeError('Unexpected default locale template: '+rel)
+    template.write_text(content.replace('__TK_DEFAULT_LOCALE__',DEFAULT_LOCALE))
 # R005 media audit: obsolete labelled small retail bottle and low-resolution
 # category image have canonical replacements; do not ship either unused asset.
 for retired in ('oil.webp','wheat.webp'):
