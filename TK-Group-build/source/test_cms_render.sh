@@ -39,7 +39,7 @@ curl -fsS -b "$tmp/cookies" -c "$tmp/cookies" -d "action=login&csrf=$csrf&userna
 csrf=$(token "$(curl -fsS -b "$tmp/cookies" "$base/admin.php?view=content")")
 test -n "$csrf"
 status(){ curl -sS -o /dev/null -w '%{http_code}' "$@"; }
-save(){ local p=$1 f=$2 v=$3; test "$(status -b "$tmp/cookies" --data-urlencode action=content --data-urlencode "csrf=$csrf" --data-urlencode language=en --data-urlencode "page=$p" --data-urlencode "field=$f" --data-urlencode "value=$v" "$base/admin.php")" = 303; }
+save(){ local p=$1 f=$2 v=$3 l=${4:-en}; test "$(status -b "$tmp/cookies" --data-urlencode action=content --data-urlencode "csrf=$csrf" --data-urlencode "language=$l" --data-urlencode "page=$p" --data-urlencode "field=$f" --data-urlencode "value=$v" "$base/admin.php")" = 303; }
 reset(){ local p=$1 f=$2; test "$(status -b "$tmp/cookies" --data-urlencode action=content --data-urlencode "csrf=$csrf" --data-urlencode language=en --data-urlencode "page=$p" --data-urlencode "field=$f" -d reset=1 "$base/admin.php")" = 303; }
 product=products/wheat-3
 save "$product" title 'QA H1 <script>alert(1)</script>'
@@ -74,12 +74,14 @@ upload "$product" document "$tmp/good.pdf"
 save "$product" document_label 'QA PDF & details'
 save 'markets/india' route_note 'QA route <em>indicative</em>'
 upload 'about' document "$tmp/good.pdf"
-save '' title 'QA canonical home'
+save '' title 'QA English home' en
+save '' title 'QA Russian home' ru
 curl -fsS "$base/en/$product/" > "$tmp/product.html"
 curl -fsS "$base/en/markets/india/" > "$tmp/route.html"
 curl -fsS "$base/en/about/" > "$tmp/about.html"
 curl -fsS "$base/" > "$tmp/home.html"
 curl -fsS "$base/en/" > "$tmp/en-home.html"
+curl -fsS "$base/ru/" > "$tmp/ru-home.html"
 curl -fsS "$base/content.php?lang=en&page=$product" > "$tmp/patches.json"
 python3 - "$tmp" <<'PY'
 import sys,re,json
@@ -98,7 +100,11 @@ assert 'srcset=' not in tag and 'sizes=' not in tag and 'alt="QA ALT &quot;quote
 doc=re.search(r'<p data-cms-document data-cms-field="document"><a class="button" href="(/TK-Group/media.php\?id=[a-f0-9]{40})">QA PDF &amp; details</a></p>',s).group(1)
 assert '<p data-cms-route-note data-cms-field="route_note">QA route &lt;em&gt;indicative&lt;/em&gt;</p>' in route
 assert re.search(r'<p data-cms-document data-cms-field="document"><a class="button" href="/TK-Group/media.php\?id=[a-f0-9]{40}">[^<]+\(PDF\)</a></p>',about)
-for p in ['home','en-home']:assert '<h1 data-cms-field="title">QA canonical home</h1>' in (d/(p+'.html')).read_text()
+for p in ['home','ru-home']:
+    assert '<h1 data-cms-field="title">QA Russian home</h1>' in (d/(p+'.html')).read_text(),p
+    assert 'QA English home' not in (d/(p+'.html')).read_text(),p
+assert '<h1 data-cms-field="title">QA English home</h1>' in (d/'en-home.html').read_text()
+assert 'QA Russian home' not in (d/'en-home.html').read_text()
 patches={p['slot']:p for p in json.loads((d/'patches.json').read_text())['patches']}
 assert patches['photo']['src']==photo and patches['photo']['alt']=='QA ALT "quoted"' and patches['document']['href']==doc
 assert patches['title']['text']=='QA H1 <script>alert(1)</script>'
