@@ -1,4 +1,4 @@
-# TK GROUP EXPORT — R008 (full package, host preflight required)
+# TK GROUP EXPORT — __TK_RELEASE__ (full package, host preflight required)
 
 **Адрес:** https://pramio.ru/TK-Group/
 **Репозиторий:** 9163223-maker/pramio-landing

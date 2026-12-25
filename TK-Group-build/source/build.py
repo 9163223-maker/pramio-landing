@@ -4,6 +4,7 @@ from quality import *
 from commercial import commercial
 from release import RELEASE
 from map_export import map_markup
+from catalog_ux import search_aliases,search_markup
 from pathlib import Path
 from html import escape as E
 import json,datetime,urllib.parse as U
@@ -55,9 +56,9 @@ def brand(l,dark=False):
  variant='dark' if dark else 'light'
  return f'<a class="brand" href="{link(l)}"><img src="{BASE}assets/brand-{variant}.svg" width="151" height="78" alt="TK GROUP EXPORT"></a>'
 def sec(t,inner,cls='',title=None,lead=None):return f'<section class="section {cls}"><div class="wrap">'+(f'<div class="section-head"><div><h2>{h(title)}</h2></div>'+(f'<p class="muted">{h(lead)}</p>' if lead else '')+'</div>' if title else '')+inner+'</div></section>'
-def card(l,title,path,photo='',description='',tag='',product=False,extra=''):
+def card(l,title,path,photo='',description='',tag='',product=False,extra='',search_alias=''):
  media=img(photo,title+' — '+description if product and description else title)
- return f'<a class="card" href="{h(link(l,path)+extra)}"'+(' data-product-card' if product else '')+'>'+(f'<div class="media">{media}</div>' if media else '')+f'<div class="body">{f"<span class=card-index>{h(tag)}</span>" if tag else ""}<h3>{h(title)}</h3>{f"<p>{h(description)}</p>" if description else ""}<span class="cardlink">{h(locale(l)["learn"])}</span></div></a>'
+ return f'<a class="card" href="{h(link(l,path)+extra)}"'+(' data-product-card' if product else '')+(f' data-search-aliases="{h(search_alias)}"' if search_alias else '')+'>'+(f'<div class="media">{media}</div>' if media else '')+f'<div class="body">{f"<span class=card-index>{h(tag)}</span>" if tag else ""}<h3>{h(title)}</h3>{f"<p>{h(description)}</p>" if description else ""}<span class="cardlink">{h(locale(l)["learn"])}</span></div></a>'
 def cards(c,cls=''):return '<div class="grid '+cls+'">'+''.join(c)+'</div>'
 def pills(x):return '<div class="pills">'+''.join(f'<span class="pill">{h(i)}</span>' for i in x)+'</div>'
 def listitems(x):return '<ul class="plainlist">'+''.join(f'<li>{h(i)}</li>' for i in x)+'</ul>'
@@ -89,7 +90,7 @@ def footer(l,t,path=""):
  for title,g in zip([p['about'],p['products'],p['logistics']],groups):x+=f'<div><h2 class="footer-heading">{h(title)}</h2><ul>'+''.join(f'<li><a href="{h(link(l,k)+(quote_context(l,t,path) if k=="rfq" else ""))}">{h(p[k])}</a></li>' for k in g)+'</ul></div>'
  return x+f'</div><div class="footbottom"><span>© 2026 {h(t.get("commercial_brand","TK GROUP"))}</span><a href="{link(l,"privacy")}">{h(p["privacy"])}</a><a href="{link(l,"credits")}">{h(p["credits"])}</a><a lang="en" dir="ltr" href="https://db-ip.com/">IP Geolocation by DB-IP.com</a></div></div></footer><a class="floatwa" href="{WA}" target="_blank" rel="noopener noreferrer" aria-label="{h(t["whatsapp"])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-12 7l-5 1 1.5-5a8 8 0 1 1 15.5-3z"/><path d="M8 8c-1 3 3 7 6 7l2-1"/></svg><span>{h(t["whatsapp"])}</span></a>'
 def gridcat(l,t):return cards([card(l,t['pages'][k],k,['wheat-kernel','chickpeas','coriander','flax','sunflower-oil-type'][i]) for i,k in enumerate(CATS)],'five')
-def gridprod(l,t,prods,cls='',extra=''):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),description=product_photo_note(l,k) if k in GENERIC_PHOTOS else '',tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True,extra=extra) for k in prods],cls)
+def gridprod(l,t,prods,cls='',extra='',searchable=False):return cards([card(l,t['products'][k],'products/'+k,PRODUCT_PHOTOS.get(k,''),description=product_photo_note(l,k) if k in GENERIC_PHOTOS else '',tag=t['pages'][next(c for c,ks in CATS.items() if k in ks)],product=True,extra=extra,search_alias=search_aliases(k) if searchable else '') for k in prods],cls)
 def gridmethods(l,t):return cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[i] if k!='ship' else 'ship',DESC[l][i+1]) for i,k in enumerate(METHODS)],'methods four')
 def marketcards(l,t):return cards([card(l,t['markets_list'][m],'markets/'+m,description=MARKET_CHECKS[l][MARKETS.index(m)]) for m in MARKETS],'four')
 def regioncards(l,t):return cards([card(l,t['regions'][r],'presence/'+r, '',t['potential']) for i,r in enumerate(REGIONS)],'four')
@@ -169,9 +170,9 @@ def page(l,t,path):
   logistics=cards([card(l,t['methods'][k],'logistics/'+k,M_PHOTOS[METHODS.index(k)],DESC[l][METHODS.index(k)+1]) for k in ('container','hopper','truck')],'logistics-pathways')
   return t['tagline'],hero+sec(t,brief_cards(c,True)+company_brief(l,t,c),'brief-section',t['offer'])+sec(t,features+f'<div class="section-action">{button(l,"products",t["all_products"],kind="outline")}</div>','white',t['catalog'])+sec(t,quality_brief(l,t,c,True),'trust-section')+sec(t,logistics+f'<div class="section-action">{button(l,"logistics",p["logistics"],kind="outline")}</div>','white',p['logistics'])+sec(t,mapview(l,t)+f'<div class="section-action">{button(l,"markets",p["markets"],kind="light")}</div>','dark commercial-map',t['potential'],c['market_note'])+sec(t,cta(l,t),'closing-section')
  if path=='products':
-  search='<div class="searchbar"><label for="product-search" class="small">'+h(t['search'])+'</label><input id="product-search" type="search" placeholder="'+h(t['search'])+'"></div>'
+  search=search_markup(l,t)
   categories='<div class="catalog-categories">'+''.join(button(l,k,p[k],kind='outline') for k in CATS)+'</div>'
-  listing=gridprod(l,t,PRODS)+f'<div id="no-results" hidden>{h(t["no_results"])}</div>'
+  listing=gridprod(l,t,PRODS,searchable=True)+f'<div id="no-results" hidden>{h(t["no_results"])}</div>'
   return p[path],head(l,t,p[path],t['intro'])+sec(t,search+categories+listing,'catalog-section white',t['all_products'])
  if path in CATS:return p[path],head(l,t,p[path],d[13],'products')+sec(t,gridprod(l,t,CATS[path]),title=t['all_products'])+sec(t,cta(l,t))
  if path.startswith('products/'):

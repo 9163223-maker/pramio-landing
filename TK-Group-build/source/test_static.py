@@ -25,10 +25,10 @@ for lang in LANGS:
   check(root.get('lang')==lang and root.get('dir')==('rtl' if lang in ['fa','ar'] else 'ltr'),'lang/dir')
   check(len(doc.xpath('//h1'))==1,'h1')
   if not baseline:
-   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008'):
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008','R009'):
     check(len(doc.xpath('//footer//a[@href="https://db-ip.com/"]'))==1,'required DB-IP attribution')
     check(len(doc.xpath('//details[contains(concat(" ",normalize-space(@class)," ")," lang ")]//a[@data-lang]'))==7,'seven language choices')
-   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R007','R008'):
+   if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R007','R008','R009'):
     check(len(doc.xpath('//footer//h2[@class="footer-heading"]'))==3,'footer section heading hierarchy')
    previous=0
    for e in doc.xpath('//main//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]'):
@@ -113,7 +113,7 @@ for lang in LANGS:
   if r.startswith('products/'):
    products+=1;k=r.split('/')[1]
    check(bool(doc.xpath('//a[contains(@href,"?product=")]')),'product RFQ')
-   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008'):
+   if not baseline and (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R006','R007','R008','R009'):
     from urllib.parse import urlsplit,parse_qs
     rfqs=[x for x in doc.xpath('//a/@href') if urlsplit(x).path==BASE+lang+'/rfq/']
     check(len(rfqs)>=4 and all(parse_qs(urlsplit(x).query).get('product')==[k] and parse_qs(urlsplit(x).query).get('source')==[r] for x in rfqs),'every product quote action retains SKU/source')
@@ -131,7 +131,7 @@ for lang in LANGS:
   export_maps=doc.xpath('//*[@data-export-map]')
   map_js=doc.xpath('//script[contains(@src,"export-map.js")]')
   map_css=doc.xpath('//link[contains(@href,"export-map.css")]')
-  if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release']=='R008':
+  if (ROOT/'ops/manifest.json').exists() and json.loads((ROOT/'ops/manifest.json').read_text())['release'] in ('R008','R009'):
    check((ROOT/'assets/export-map.js').is_file() and (ROOT/'assets/export-map.css').is_file(),'export map assets exist')
    has_map=r in ('','logistics','presence','markets')
    check(len(export_maps)==len(map_js)==len(map_css)==int(has_map),'map assets scoped to geography pages')
@@ -170,7 +170,7 @@ if not baseline:
   svg=etree.parse(str(candidates[0]));r=svg.getroot()
   if not r.get('viewBox') or svg.xpath('//*[local-name()="script" or local-name()="foreignObject"]'):errors.append('unsafe/invalid identity SVG: '+name)
   if any(v.startswith(('http:','https:','//')) for v in svg.xpath('//@*[local-name()="href"]')):errors.append('external resource in identity SVG: '+name)
- for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*Path(__file__).parent.glob('commercial.py'),*Path(__file__).parent.glob('rfq.py'),*Path(__file__).parent.glob('map_export.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
+ for file in [*Path(__file__).parent.glob('build.py'),*Path(__file__).parent.glob('content.py'),*Path(__file__).parent.glob('quality.py'),*Path(__file__).parent.glob('commercial.py'),*Path(__file__).parent.glob('rfq.py'),*Path(__file__).parent.glob('map_export.py'),*Path(__file__).parent.glob('catalog_ux.py'),*ROOT.rglob('*.php'),*(ROOT/'assets').rglob('*.js'),*(ROOT/'assets').rglob('*.css')]:
   txt=unescape(file.read_text())
   # JS/code point escapes and CSS pseudo-content escapes (not normal prose).
   txt=re.sub(r'\\u\{([0-9a-fA-F]{4,6})\}|\\u([0-9a-fA-F]{4})',lambda m:chr(int(m.group(1) or m.group(2),16)),txt)
@@ -178,5 +178,10 @@ if not baseline:
    txt=re.sub(r'\\([0-9a-fA-F]{4,6})(?:\s|(?=["\']))?',lambda m:chr(int(m.group(1),16)) if int(m.group(1),16)<=0x10FFFF else m[0],txt)
   found=GLYPHS.findall(txt)
   if found:errors.append(f'decorative Unicode in {file.relative_to(ROOT.parent)}: '+repr(sorted(set(found))))
+if not baseline and (ROOT/'ops/manifest.json').exists():
+ release=json.loads((ROOT/'ops/manifest.json').read_text())['release']
+ if release=='R009':
+  admin=(ROOT/'admin.php').read_text();ops=(ROOT/'ops/README.md').read_text()
+  if f'assets/style.css?v={release}' not in admin or f'aria-label="Версия">{release}</span>' not in admin or '__TK_RELEASE__' in admin or f'# TK GROUP EXPORT — {release}' not in ops:errors.append('release/admin CSS key and deployment guide mismatch')
 print(json.dumps({'pages':pages,'indexed':len(indexable),'unique_descriptions':len(set(descs)),'unique_titles':len(set(titles)),'internal_link_checks':links,'image_tags':images,'forms':forms,'product_pages':products,'specification_fields':dict(spec_count),'interactive_maps':maps,'errors':errors[:50],'error_count':len(errors)},ensure_ascii=False,indent=2))
 assert not errors

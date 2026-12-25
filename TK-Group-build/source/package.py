@@ -56,6 +56,12 @@ for p in (BASE / 'overlay').rglob('*'):
     if p.is_symlink():
         raise RuntimeError(f'Overlay symlink not allowed: {p}')
 shutil.copytree(BASE / 'overlay', ROOT, dirs_exist_ok=True)
+# Derive public/admin release chrome and deployment guide from a single owner.
+for rel,count in [('admin.php',2),('ops/README.md',1)]:
+    template=ROOT/rel
+    content=template.read_text()
+    if content.count('__TK_RELEASE__')!=count:raise RuntimeError('Unexpected release template: '+rel)
+    template.write_text(content.replace('__TK_RELEASE__',RELEASE))
 # R005 media audit: obsolete labelled small retail bottle and low-resolution
 # category image have canonical replacements; do not ship either unused asset.
 for retired in ('oil.webp','wheat.webp'):

@@ -51,7 +51,17 @@ for file in sorted(args.directory.rglob('matrix.json')):
         if r['attempted']!=len(raw) or r['pass']!=sum(bool(x['pass']) for x in raw):failures.append(f'{file}: inconsistent count {section}')
 def summary(data,expect):
     return dict(expected=len(expect),attempted=len(set(data)&expect),pass_count=sum(data[k] for k in expect&set(data)),fail_count=sum(not data[k] for k in expect&set(data)),not_run=len(expect-set(data)),unexpected=len(set(data)-expect),missing_samples=sorted(expect-set(data))[:20])
-out={'files':files,'matrix':summary(cases,expected),'extras':summary(extras,extra_expected),'controls':summary(controls,controls_expected),'expected_package_fingerprint':expected_fingerprint,'distinct_package_fingerprints':sorted(str(x) for x in fingerprints),'duplicates':dupes[:30],'failures':failures,'physical_iPhone':'BLOCKED: WebKit emulation is not a physical iPhone'}
+# R009 UX tests run in the English shard of each engine, and exercise all seven locales.
+ux={}
+if expected_release=='R009':
+    for file in sorted(args.directory.rglob('public-ux-test.json')):
+        report=json.loads(file.read_text());engine=report.get('engine')
+        rows=report.get('results',[])
+        if engine in ux or engine not in ('chromium','webkit') or report.get('packageManifestSha256')!=expected_fingerprint or report.get('pass')!=10 or len(rows)!=10 or not all(r.get('pass') is True for r in rows):
+            failures.append(f'{file}: invalid or duplicate R009 UX report')
+        else:ux[engine]=10
+    if set(ux)!= {'chromium','webkit'}:failures.append('Missing complete R009 public UX reports')
+out={'public_ux':ux,'files':files,'matrix':summary(cases,expected),'extras':summary(extras,extra_expected),'controls':summary(controls,controls_expected),'expected_package_fingerprint':expected_fingerprint,'distinct_package_fingerprints':sorted(str(x) for x in fingerprints),'duplicates':dupes[:30],'failures':failures,'physical_iPhone':'BLOCKED: WebKit emulation is not a physical iPhone'}
 print(json.dumps(out,ensure_ascii=False,indent=2))
 if not files or len(fingerprints)!=1 or dupes or failures or any(out[area][status] for area in ('matrix','extras','controls') for status in ('fail_count','not_run','unexpected')):
     raise SystemExit(1)

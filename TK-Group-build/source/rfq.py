@@ -19,6 +19,18 @@ SUBMIT_STATE={
 'ar':('جارٍ إرسال طلبك. يرجى الانتظار.','تعذّر تأكيد تسجيل الطلب. بقيت البيانات في النموذج. أعد المحاولة بالبيانات نفسها أو تواصل معنا عبر واتساب.')
 }
 
+# The native file control remains usable without JavaScript; enhanced controls
+# keep application language independent of a device's browser language.
+FILE_COPY={
+'en':('Choose PDF','Remove file','No file selected','Select a PDF file.','The file must be nonempty and no larger than 5 MB.','KB','MB'),
+'ru':('Выбрать PDF','Убрать файл','Файл не выбран','Выберите файл PDF.','Файл должен быть непустым и не больше 5 МБ.','КБ','МБ'),
+'fa':('انتخاب PDF','حذف فایل','فایلی انتخاب نشده است','یک فایل PDF انتخاب کنید.','فایل باید غیرخالی و حداکثر ۵ مگابایت باشد.','کیلوبایت','مگابایت'),
+'hi':('PDF चुनें','फ़ाइल हटाएँ','कोई फ़ाइल नहीं चुनी गई','PDF फ़ाइल चुनें।','फ़ाइल खाली नहीं होनी चाहिए और 5 MB से अधिक नहीं होनी चाहिए।','KB','MB'),
+'id':('Pilih PDF','Hapus berkas','Belum ada berkas dipilih','Pilih berkas PDF.','Berkas harus berisi data dan tidak lebih dari 5 MB.','KB','MB'),
+'vi':('Chọn PDF','Xóa tệp','Chưa chọn tệp','Hãy chọn tệp PDF.','Tệp phải có dữ liệu và không lớn hơn 5 MB.','KB','MB'),
+'ar':('اختر PDF','إزالة الملف','لم يتم اختيار ملف','اختر ملف PDF.','يجب ألا يكون الملف فارغاً وألا يتجاوز ٥ ميغابايت.','كيلوبايت','ميغابايت')
+}
+
 BASE='/TK-Group/'
 COPY={
 'en':{
@@ -62,7 +74,13 @@ def fields(l,t,supplier=False,market=''):
         if opts is not None:
             inp=f'<select {attrs}><option value="">{h(t["select"])}</option>'+''.join(f'<option value="{h(v)}">{h(n)}</option>' for v,n in opts)+'</select>'
         elif typ=='textarea': inp=f'<textarea {attrs} maxlength="3000"></textarea>'
-        elif typ=='file': inp=f'<input type="file" {attrs} accept="application/pdf,.pdf">'
+        elif typ=='file':
+            choose,remove,none,badtype,badsize,kb,mb=FILE_COPY[l]
+            inp=(f'<input type="file" {attrs} accept="application/pdf,.pdf">'
+                 f'<div class="attachment-ui" data-rfq-file data-empty="{h(none)}" data-bad-type="{h(badtype)}" data-bad-size="{h(badsize)}" data-kb="{h(kb)}" data-mb="{h(mb)}" hidden>'
+                 f'<div class="attachment-actions"><button type="button" class="button outline" data-file-pick aria-describedby="attachment-feedback">{h(choose)}</button>'
+                 f'<button type="button" class="button outline" data-file-remove disabled aria-describedby="attachment-feedback">{h(remove)}</button></div>'
+                 f'<p id="attachment-feedback" class="small muted attachment-feedback" role="status" aria-live="polite">{h(none)}</p></div>')
         else:
             limits=' min="0.01" max="1000000" step="0.01" inputmode="decimal"' if typ=='number' else (' maxlength="240"' if typ in ('text','email','tel') else '')
             inp=f'<input type="{typ}" {attrs}{limits}>'

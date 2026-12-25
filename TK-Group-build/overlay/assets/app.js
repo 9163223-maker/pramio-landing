@@ -38,7 +38,15 @@ if([localeRoot,localeRoot+'index.html','/TK-Group'].includes(location.pathname)&
    .catch(()=>navigate(browserLocale())).finally(()=>clearTimeout(timer));
  }
 }
-const search=q('#product-search');if(search){search.addEventListener('input',()=>{let term=search.value.trim().toLocaleLowerCase(),n=0;qa('[data-product-card]').forEach(el=>{let found=(q('h3',el)?.textContent+' '+(q('.card-index',el)?.textContent||'')).toLocaleLowerCase().includes(term);el.hidden=!found;if(found)n++});q('#no-results').hidden=n!==0})}
+// Progressive catalogue search: use existing translations, not invented product codes.
+const search=q('#product-search'),searchUI=q('[data-catalog-search]');
+if(search&&searchUI){
+ const normalise=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/đ/g,'d').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u064B-\u065F\u0670\u200C]/g,'').normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC').replace(/[-–—]/g,' ').trim();
+ const productCards=qa('[data-product-card]'),clear=q('[data-catalog-clear]',searchUI),count=q('#product-search-count',searchUI),empty=q('#no-results');
+ const format=new Intl.NumberFormat(document.documentElement.lang||'en');
+ const updateSearch=()=>{const terms=normalise(search.value).split(/\s+/).filter(Boolean);let n=0;productCards.forEach(el=>{let aliases=[];try{const value=JSON.parse(el.dataset.searchAliases||'[]');if(Array.isArray(value))aliases=value.filter(v=>typeof v==='string')}catch{}if(!aliases.length)aliases=[(q('h3',el)?.textContent||'')+' '+(q('.card-index',el)?.textContent||'')];const found=aliases.some(alias=>{const index=normalise(alias);return terms.every(term=>index.includes(term))});el.hidden=!found;if(found)n++});if(empty)empty.hidden=n!==0;if(clear)clear.disabled=search.value.length===0;if(count)count.textContent=searchUI.dataset.countTemplate.replace('{n}',format.format(n)).replace('{total}',format.format(productCards.length));};
+ search.addEventListener('input',updateSearch);clear?.addEventListener('click',()=>{search.value='';updateSearch();search.focus()});searchUI.hidden=false;updateSearch();
+}
 const map=q('.mapbox');if(map){let btns=qa('[data-route]',map),lines=qa('.route',map);const activate=b=>{const id=b.dataset.route;btns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.route===id)));lines.forEach(x=>x.classList.toggle('active',x.dataset.target===id));q('.mapdetail',map).textContent=b.dataset.detail;qa('[data-map-route]',map).forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.mapRoute===id)))};btns.forEach(b=>b.addEventListener('click',()=>activate(b)));if(btns[0])activate(btns[0]);qa('[data-map-route]',map).forEach(c=>{const fn=()=>{const b=btns.find(x=>x.dataset.route===c.dataset.mapRoute);if(b)activate(b)};c.addEventListener('click',fn);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})})}
 // Canonical market context is a visitor's commercial interest, never their
 // company country or a confirmed destination. All labels come from the page's
@@ -92,12 +100,32 @@ qa('form[data-rfq]').forEach(form=>{
   const update=()=>{const marine=type.value==='ship';Array.from(inc.options).forEach(o=>{if(['FOB','CFR','CIF'].includes(o.value))o.disabled=!marine});if(inc.selectedOptions[0]?.disabled)inc.value=''};
   type.addEventListener('change',update);update();
  }
+ // Localized PDF UX. Native input remains present for no-JS submission.
+ const attachment=q('[name=attachment]',form),fileUI=q('[data-rfq-file]',form),pickFile=q('[data-file-pick]',form),removeFile=q('[data-file-remove]',form),fileFeedback=q('#attachment-feedback',form);
+ let fileValid=true;
+ const syncFile=()=>{
+  if(!attachment||!fileUI||!fileFeedback)return true;
+  const chosen=attachment.files?.[0];fileValid=true;fileFeedback.className='small muted attachment-feedback';fileFeedback.replaceChildren();if(removeFile)removeFile.disabled=!chosen;
+  if(!chosen){fileFeedback.textContent=fileUI.dataset.empty;pickFile?.removeAttribute('aria-invalid');return true;}
+  let error='';if(!(chosen.type==='application/pdf'||((!chosen.type||chosen.type==='application/octet-stream')&&/\.pdf$/i.test(chosen.name))))error=fileUI.dataset.badType;else if(chosen.size<5||chosen.size>5*1024*1024)error=fileUI.dataset.badSize;
+  const filename=document.createElement('bdi');filename.dir='auto';filename.textContent=chosen.name;
+  const unit=chosen.size>=1024*1024?fileUI.dataset.mb:fileUI.dataset.kb;const divisor=chosen.size>=1024*1024?1024*1024:1024;const bytes=new Intl.NumberFormat(document.documentElement.lang||'en',{maximumFractionDigits:1}).format(chosen.size/divisor);
+  fileFeedback.append(filename,document.createTextNode(' ('+bytes+' '+unit+')'));
+  if(error){fileValid=false;fileFeedback.className='small attachment-feedback error';fileFeedback.append(document.createElement('br'),document.createTextNode(error));pickFile?.setAttribute('aria-invalid','true');}else pickFile?.removeAttribute('aria-invalid');
+  return fileValid;
+ };
+ if(attachment&&fileUI&&pickFile&&removeFile){pickFile.addEventListener('click',()=>attachment.click());removeFile.addEventListener('click',()=>{attachment.value='';syncFile();pickFile.removeAttribute('aria-invalid');pickFile.focus()});attachment.addEventListener('change',syncFile);attachment.hidden=true;fileUI.hidden=false;syncFile();}
  // Native validation must be able to focus optional inputs if a visitor
  // entered an invalid value and subsequently collapsed the details.
  form.addEventListener('invalid',e=>{const details=e.target.closest('details[data-rfq-details]');if(details)details.open=true},true);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!form.reportValidity()||form.dataset.submitting==='true')return;
-  form.dataset.submitting='true';
+  if(!syncFile()){const details=attachment?.closest('details');if(details)details.open=true;pickFile?.focus();return;}
+  // Snapshot the submitted payload before disabling controls. A user must not
+  // edit the form during a pending request and mistake unsent changes for saved data.
+  const payload=new FormData(form);form.dataset.submitting='true';
+  const editable=qa('input:not([type=hidden]),select,textarea,button[type=button]',form).filter(el=>!el.disabled);
+  editable.forEach(el=>el.disabled=true);
   const button=q('[type=submit]',form),msg=q('.status-msg',form);button.disabled=true;button.setAttribute('aria-busy','true');msg.className='status-msg pending';msg.textContent=form.dataset.pending||'';
   const controller=new AbortController();
   // Attachments may legitimately take longer on an international uplink.
@@ -105,7 +133,7 @@ qa('form[data-rfq]').forEach(form=>{
   const deadline=setTimeout(()=>controller.abort(),hasAttachment?120000:45000);
   let confirmedResponse=false;
   try{
-   const res=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'},signal:controller.signal});
+   const res=await fetch(form.action,{method:'POST',body:payload,credentials:'same-origin',headers:{Accept:'application/json'},signal:controller.signal});
    const data=await res.json();confirmedResponse=typeof data?.ok==='boolean';if(!res.ok||!data.ok)throw Error(typeof data.code==='string'?data.code:'submit');
    msg.className='status-msg success';msg.textContent=form.dataset.success+' ';
    const reference=document.createElement('bdi');reference.dir='ltr';reference.textContent=String(data.reference||'');msg.append(reference);
@@ -118,7 +146,7 @@ qa('form[data-rfq]').forEach(form=>{
    msg.className='status-msg error';let messages={};try{messages=JSON.parse(form.dataset.errors||'{}')}catch{}
    // An interrupted or malformed response is an unknown outcome, not a proven rejection.
    msg.textContent=!confirmedResponse||err.name==='AbortError'?(form.dataset.unconfirmed||form.dataset.error):(Object.hasOwn(messages,err.message)?messages[err.message]:form.dataset.error);msg.focus();
-  }finally{clearTimeout(deadline);button.disabled=false;button.removeAttribute('aria-busy');delete form.dataset.submitting}
+  }finally{clearTimeout(deadline);editable.forEach(el=>el.disabled=false);syncFile();button.disabled=false;button.removeAttribute('aria-busy');delete form.dataset.submitting}
  });
 });
 // Static-host compatibility only: the PHP renderer and JSON endpoint produce
